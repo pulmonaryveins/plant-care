@@ -15,13 +15,14 @@ function contrast(a: string, b: string): number {
 
 /** Foreground → backgrounds it is drawn on. WCAG AA for body text: 4.5:1. */
 const PAIRS: [keyof Colors, (keyof Colors)[]][] = [
-  ['text', ['surface', 'background', 'skyTop', 'skyBottom', 'hillBack', 'hillFront', 'brandSoft', 'sunSoft']],
-  ['textSecondary', ['surface', 'background', 'skyTop', 'skyBottom', 'hillBack', 'hillFront']],
+  ['text', ['surface', 'background', 'brandSoft', 'aiSoft']],
+  ['textSecondary', ['surface', 'background']],
   ['onBrand', ['brand']],
   ['onAi', ['ai']],
-  ['brandText', ['brandSoft', 'surface']],
+  ['onHeader', ['header']],
+  ['onHeaderSecondary', ['header']],
+  ['brandText', ['brandSoft', 'surface', 'background']],
   ['aiText', ['aiSoft', 'surface']],
-  ['sunText', ['sunSoft']],
   ['watchText', ['watchSoft']],
   ['attentionText', ['attentionSoft']],
 ];

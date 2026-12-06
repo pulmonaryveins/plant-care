@@ -1,15 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Children, isValidElement, useEffect, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, Text, View, type TextProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, useColorScheme, View, type TextProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { hexAlpha, LIP, minTouch, radius, softShadow, space, springs, type, useColors, type Colors, type TypeVariant } from '@/theme';
-import { Bouncy, LeafLoader, PopIn, useFocusEntrance } from './motion';
-import { SceneBackground } from './scenery';
+import { hexAlpha, minTouch, radius, softShadow, space, springs, type, useColors, type Colors, type TypeVariant } from '@/theme';
+import { Bouncy, PopIn, useFocusEntrance } from './motion';
 
 type ColorKey = { [K in keyof Colors]: K }[keyof Colors];
-type IconName = keyof typeof Ionicons.glyphMap;
+export type IconName = keyof typeof Ionicons.glyphMap;
 
 export function AppText({
   variant = 'body',
@@ -22,37 +21,53 @@ export function AppText({
 }
 
 /**
- * Scrolling page with a large title over the illustrated scenery.
- * The page rises into view whenever it gains focus, and its blocks pop in one after another.
+ * Scrolling page. Either a plain title row (title, subtitle, optional `action` on the right)
+ * or a full-width `hero` (e.g. the green Today header), which the first blocks may overlap by `overlap`.
+ * The page rises into view each time it gains focus and its blocks fade in one after another.
  */
-export function Screen({ title, subtitle, children }: { title?: string; subtitle?: string; children: ReactNode }) {
+export function Screen({
+  title,
+  subtitle,
+  action,
+  hero,
+  overlap = 0,
+  children,
+}: {
+  title?: string;
+  subtitle?: string;
+  action?: ReactNode;
+  hero?: ReactNode;
+  overlap?: number;
+  children: ReactNode;
+}) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const entrance = useFocusEntrance();
   const blocks = Children.toArray(children);
   return (
-    <View style={{ flex: 1, backgroundColor: c.background }}>
-      <SceneBackground />
-      <Animated.View style={[{ flex: 1 }, entrance]}>
-        <ScrollView
-          contentInsetAdjustmentBehavior="automatic"
-          contentContainerStyle={{
+    <Animated.View style={[{ flex: 1, backgroundColor: c.background }, entrance]}>
+      <ScrollView contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingBottom: space.xl * 2 }}>
+        {hero}
+        <View
+          style={{
             padding: space.lg,
-            // Native: iOS "automatic" insets cover the status bar. Web: pad for the notch ourselves.
-            paddingTop: Platform.OS === 'web' ? insets.top + space.xl : space.lg,
-            paddingBottom: space.xl * 3,
+            paddingTop: hero ? (overlap ? 0 : space.lg) : insets.top + space.lg,
+            marginTop: hero ? -overlap : 0,
             gap: space.lg,
           }}>
           {title ? (
-            <View style={{ gap: space.xs }}>
-              {subtitle ? (
-                <AppText variant="caption" color="textSecondary">
-                  {subtitle}
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+              <View style={{ flex: 1, gap: 2 }}>
+                {subtitle ? (
+                  <AppText variant="caption" color="textSecondary">
+                    {subtitle}
+                  </AppText>
+                ) : null}
+                <AppText variant="largeTitle" accessibilityRole="header">
+                  {title}
                 </AppText>
-              ) : null}
-              <AppText variant="largeTitle" accessibilityRole="header">
-                {title}
-              </AppText>
+              </View>
+              {action}
             </View>
           ) : null}
           {blocks.map((child, i) => (
@@ -61,33 +76,45 @@ export function Screen({ title, subtitle, children }: { title?: string; subtitle
               {child}
             </PopIn>
           ))}
-        </ScrollView>
-      </Animated.View>
+        </View>
+      </ScrollView>
+    </Animated.View>
+  );
+}
+
+/** Colored header block with rounded bottom corners (Today). Pads for the status bar itself. */
+export function HeroHeader({ children, bottomSpace = space.xl }: { children: ReactNode; bottomSpace?: number }) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={{
+        backgroundColor: c.header,
+        paddingTop: insets.top + space.lg,
+        paddingHorizontal: space.lg,
+        paddingBottom: bottomSpace,
+        borderBottomLeftRadius: 32,
+        borderBottomRightRadius: 32,
+        gap: space.md,
+      }}>
+      {children}
     </View>
   );
 }
 
-type Tone = 'ai' | 'brand' | 'sun';
+type Tone = 'ai' | 'brand';
 
-/** Raised tile with a soft lip underneath, like a game card. */
+/** White card with a soft shadow; `tone` gives a soft tinted card instead. */
 export function Card({ children, style, tone }: { children: ReactNode; style?: ViewStyle; tone?: Tone }) {
   const c = useColors();
-  const bg = tone === 'ai' ? c.aiSoft : tone === 'brand' ? c.brandSoft : tone === 'sun' ? c.sunSoft : c.surface;
-  const edge = tone === 'ai' ? c.ai : tone === 'brand' ? c.brand : tone === 'sun' ? c.sun : null;
+  const dark = useColorScheme() === 'dark';
+  const bg = tone === 'ai' ? c.aiSoft : tone === 'brand' ? c.brandSoft : c.surface;
   return (
     <View
       style={[
-        {
-          backgroundColor: bg,
-          borderRadius: radius.card,
-          padding: space.lg,
-          gap: space.sm,
-          borderWidth: 2,
-          borderColor: edge ? hexAlpha(edge, 0.22) : c.border,
-          borderBottomWidth: 2 + LIP,
-          borderBottomColor: edge ? hexAlpha(edge, 0.38) : c.surfaceLip,
-        },
-        softShadow(),
+        { backgroundColor: bg, borderRadius: radius.card, padding: space.lg, gap: space.sm },
+        // Shadows don't show on dark backgrounds, so dark mode uses a hairline instead.
+        !tone && (dark ? { borderWidth: StyleSheet.hairlineWidth, borderColor: c.border } : softShadow()),
         style,
       ]}>
       {children}
@@ -103,15 +130,50 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-/** Round icon bubble, e.g. in front of a list item. */
-export function IconBubble({ icon, tone = 'brand', size = 44 }: { icon: IconName; tone?: Tone; size?: number }) {
+/** Icon in a soft circle, e.g. in front of a list item. */
+export function IconBubble({ icon, tone = 'brand', size = 40 }: { icon: IconName; tone?: Tone | 'solid'; size?: number }) {
   const c = useColors();
-  const bg = tone === 'ai' ? c.aiSoft : tone === 'sun' ? c.sunSoft : c.brandSoft;
-  const fg = tone === 'ai' ? c.aiText : tone === 'sun' ? c.sunText : c.brandText;
+  const bg = tone === 'ai' ? c.aiSoft : tone === 'solid' ? c.brand : c.brandSoft;
+  const fg = tone === 'ai' ? c.aiText : tone === 'solid' ? c.onBrand : c.brandText;
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
-      <Ionicons name={icon} size={size * 0.5} color={fg} />
+      <Ionicons name={icon} size={Math.round(size * 0.48)} color={fg} />
     </View>
+  );
+}
+
+/** Round icon-only button (back, add, ask). `onHeader` styles it for the colored header. */
+export function IconButton({
+  icon,
+  label,
+  onPress,
+  onHeader = false,
+}: {
+  icon: IconName;
+  label: string;
+  onPress: () => void;
+  onHeader?: boolean;
+}) {
+  const c = useColors();
+  return (
+    <Bouncy
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      scaleTo={0.92}
+      style={[
+        {
+          width: minTouch,
+          height: minTouch,
+          borderRadius: minTouch / 2,
+          alignItems: 'center',
+          justifyContent: 'center',
+          backgroundColor: onHeader ? hexAlpha(c.onHeader, 0.16) : c.surface,
+        },
+        !onHeader && softShadow(),
+      ]}>
+      <Ionicons name={icon} size={21} color={onHeader ? c.onHeader : c.text} />
+    </Bouncy>
   );
 }
 
@@ -134,32 +196,25 @@ export function Chip({
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected, disabled: !onPress }}
-      hitSlop={(minTouch - 38) / 2}
-      scaleTo={0.92}
+      hitSlop={(minTouch - 36) / 2}
+      scaleTo={0.95}
       style={{
-        minHeight: 38,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: 4,
+        minHeight: 36,
+        justifyContent: 'center',
         paddingHorizontal: space.lg,
         borderRadius: radius.pill,
         backgroundColor: selected ? c.brand : c.surface,
-        borderWidth: 2,
+        borderWidth: 1,
         borderColor: selected ? c.brand : c.border,
-        borderBottomWidth: 2 + 2,
-        borderBottomColor: selected ? c.brandLip : c.surfaceLip,
       }}>
-      {selected ? <Ionicons name="checkmark" size={14} color={c.onBrand} /> : null}
-      <AppText variant="caption" style={{ color: selected ? c.onBrand : c.text, fontWeight: '800' }}>
+      <AppText variant="caption" style={{ color: selected ? c.onBrand : c.text, fontWeight: selected ? '600' : '500' }}>
         {label}
       </AppText>
     </Bouncy>
   );
 }
 
-const FACE = 52;
-
-/** Chunky game button: the face sits on a darker lip and presses down into it. */
+/** Pill button. `secondary` is outlined. An `icon` sits in a small circle before the label. */
 export function PrimaryButton({
   label,
   onPress,
@@ -176,105 +231,93 @@ export function PrimaryButton({
   icon?: IconName;
 }) {
   const c = useColors();
-  const still = useReducedMotion();
   const off = disabled || !onPress;
-  const face = variant === 'brand' ? c.brand : variant === 'ai' ? c.ai : c.surface;
-  const lip = variant === 'brand' ? c.brandLip : variant === 'ai' ? c.aiLip : c.surfaceLip;
-  const fg = variant === 'brand' ? c.onBrand : variant === 'ai' ? c.onAi : c.text;
-
-  const press = useSharedValue(0);
-  useEffect(() => {
-    if (off) press.set(0);
-  }, [off, press]);
-  const faceStyle = useAnimatedStyle(() => ({ transform: [{ translateY: press.get() * LIP }] }));
-  const to = (v: number) => {
-    if (off) return;
-    press.set(still ? v : withSpring(v, springs.press));
-  };
-
+  const bg = variant === 'brand' ? c.brand : variant === 'ai' ? c.ai : 'transparent';
+  const fg = variant === 'brand' ? c.onBrand : variant === 'ai' ? c.onAi : c.brandText;
   return (
-    <Pressable
+    <Bouncy
       onPress={onPress}
-      onPressIn={() => to(1)}
-      onPressOut={() => to(0)}
       disabled={off}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: off }}
-      style={{ flex: 1, height: FACE + LIP, opacity: off ? 0.45 : 1 }}>
-      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: FACE, borderRadius: radius.card, backgroundColor: lip }} />
-      <Animated.View
-        style={[
-          {
-            height: FACE,
-            borderRadius: radius.card,
-            flexDirection: 'row',
-            gap: space.sm,
+      style={{
+        flex: 1,
+        height: 52,
+        borderRadius: radius.pill,
+        flexDirection: 'row',
+        gap: space.sm,
+        alignItems: 'center',
+        justifyContent: 'center',
+        paddingHorizontal: space.lg,
+        backgroundColor: bg,
+        borderWidth: variant === 'secondary' ? 1.5 : 0,
+        borderColor: c.brandText,
+        opacity: off ? 0.45 : 1,
+      }}>
+      {icon ? (
+        <View
+          style={{
+            width: 24,
+            height: 24,
+            borderRadius: 12,
             alignItems: 'center',
             justifyContent: 'center',
-            paddingHorizontal: space.md,
-            backgroundColor: face,
-            borderWidth: variant === 'secondary' ? 2 : 0,
-            borderColor: c.border,
-          },
-          faceStyle,
-        ]}>
-        {icon ? <Ionicons name={icon} size={20} color={fg} /> : null}
-        <AppText variant="headline" style={{ color: fg }} numberOfLines={1}>
-          {label}
-        </AppText>
-      </Animated.View>
-    </Pressable>
+            backgroundColor: variant === 'secondary' ? c.brandSoft : hexAlpha(fg, 0.18),
+          }}>
+          <Ionicons name={icon} size={15} color={fg} />
+        </View>
+      ) : null}
+      <AppText variant="headline" style={{ color: fg }} numberOfLines={1}>
+        {label}
+      </AppText>
+    </Bouncy>
   );
 }
 
-/** Rounded progress bar that fills with a spring. Announced as a progress bar with its value. */
-export function ProgressBar({ value, label, tone = 'brand' }: { value: number; label: string; tone?: 'brand' | 'sun' }) {
+/** Thin rounded progress bar that fills smoothly. Announced as a progress bar with its value. */
+export function ProgressBar({ value, label }: { value: number; label: string }) {
   const c = useColors();
   const still = useReducedMotion();
   const p = useSharedValue(0);
   const clamped = Math.max(0, Math.min(1, value));
   useEffect(() => {
-    p.set(still ? clamped : withSpring(clamped, springs.pop));
+    p.set(still ? clamped : withSpring(clamped, springs.gentle));
   }, [clamped, still, p]);
   const fill = useAnimatedStyle(() => ({ width: `${Math.max(0, p.get()) * 100}%` }));
-  const color = tone === 'sun' ? c.sun : c.brand;
   return (
     <View
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped * 100) }}
-      style={{ height: 16, borderRadius: radius.pill, backgroundColor: c.surfaceLip, overflow: 'hidden', padding: 3 }}>
-      <Animated.View style={[{ height: '100%', borderRadius: radius.pill, backgroundColor: color, minWidth: clamped > 0 ? 10 : 0 }, fill]} />
+      style={{ height: 8, borderRadius: radius.pill, backgroundColor: c.brandSoft, overflow: 'hidden' }}>
+      <Animated.View style={[{ height: '100%', borderRadius: radius.pill, backgroundColor: c.brand }, fill]} />
     </View>
   );
 }
 
-/** Full-page "working on it" state: hopping leaves on a card over the scenery. */
+/** Full-page "working on it" state. */
 export function BusyScreen({ title, text, progress }: { title: string; text: string; progress?: number | null }) {
   const c = useColors();
   const entrance = useFocusEntrance();
   return (
-    <View style={{ flex: 1, backgroundColor: c.background }}>
-      <SceneBackground />
-      <Animated.View style={[{ flex: 1, justifyContent: 'center', padding: space.xl }, entrance]}>
-        <Card style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xl }}>
-          <LeafLoader label={title} />
-          <AppText variant="title" style={{ textAlign: 'center' }}>
-            {title}
-          </AppText>
-          <AppText color="textSecondary" style={{ textAlign: 'center' }}>
-            {text}
-          </AppText>
-          {progress != null ? (
-            <View style={{ alignSelf: 'stretch' }}>
-              <ProgressBar value={progress} label={`Downloaded ${Math.round(progress * 100)}%`} />
-            </View>
-          ) : null}
-        </Card>
-      </Animated.View>
-    </View>
+    <Animated.View style={[{ flex: 1, justifyContent: 'center', padding: space.xl, backgroundColor: c.background }, entrance]}>
+      <Card style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xl }}>
+        <ActivityIndicator size="large" color={c.brand} accessibilityLabel={title} />
+        <AppText variant="title" style={{ textAlign: 'center' }}>
+          {title}
+        </AppText>
+        <AppText color="textSecondary" style={{ textAlign: 'center' }}>
+          {text}
+        </AppText>
+        {progress != null ? (
+          <View style={{ alignSelf: 'stretch' }}>
+            <ProgressBar value={progress} label={`Downloaded ${Math.round(progress * 100)}%`} />
+          </View>
+        ) : null}
+      </Card>
+    </Animated.View>
   );
 }

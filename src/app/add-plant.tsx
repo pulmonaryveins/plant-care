@@ -14,7 +14,7 @@ import { buildCarePlan, createPlant, type Drainage, type Light } from '@/service
 import { deletePhoto, savePhoto } from '@/services/photos/photoStore';
 import { toDayKey } from '@/services/scheduling/dates';
 import { afterChange, saveSetting, useAppStore } from '@/store/app';
-import { inputText, LIP, radius, space, useColors } from '@/theme';
+import { inputText, radius, space, useColors } from '@/theme';
 
 /** Who produced the suggestions: Pl@ntNet (online), the on-phone model, or nobody (Expo Go / failure). */
 type Source = 'plantnet' | 'local' | 'none';
@@ -231,10 +231,8 @@ export default function AddPlant() {
               padding: space.md,
               borderRadius: radius.card,
               backgroundColor: selected ? c.aiSoft : c.surface,
-              borderWidth: 2,
+              borderWidth: 1.5,
               borderColor: selected ? c.ai : c.border,
-              borderBottomWidth: 2 + LIP,
-              borderBottomColor: selected ? c.aiLip : c.surfaceLip,
             }}>
             <PlantImage plant={{ speciesKey: p.key, photoFile: null }} size={52} round />
             <View style={{ flex: 1 }}>

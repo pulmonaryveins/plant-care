@@ -15,7 +15,7 @@ export default function HowItWorks() {
     <Screen title="How it works">
       {STEPS.map((s, i) => (
         <Card key={s.title} style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
-          <IconBubble icon={s.icon} size={52} tone={i === 1 ? 'sun' : i === 2 ? 'ai' : 'brand'} />
+          <IconBubble icon={s.icon} size={52} tone={i === 2 ? 'ai' : 'brand'} />
           <View style={{ flex: 1, gap: 2 }}>
             <AppText variant="headline">
               {i + 1}. {s.title}

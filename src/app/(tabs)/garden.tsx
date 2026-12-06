@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import { PlantCard } from '@/components/plant';
-import { AppText, Card, Chip, IconBubble, PrimaryButton, Screen } from '@/components/ui';
+import { AppText, Card, Chip, IconBubble, IconButton, PrimaryButton, Screen } from '@/components/ui';
 import { listPlants } from '@/db/repo';
 import { useDbQuery } from '@/db/useDbQuery';
 import { gardenInsight, needsAttention, nextTaskLabel } from '@/services/care/overview';
@@ -25,16 +25,19 @@ export default function GardenScreen() {
 
   return (
     <Screen
-      title="Garden"
-      subtitle={`${plants.length} ${plants.length === 1 ? 'plant' : 'plants'} · ${attentionCount} need attention`}>
+      title="My garden"
+      subtitle={`${plants.length} ${plants.length === 1 ? 'plant' : 'plants'} · ${attentionCount} need attention`}
+      action={<IconButton icon="add" label="Add a plant" onPress={() => router.push('/add-plant')} />}>
       <Card tone="ai">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <IconBubble icon="sparkles" tone="ai" size={32} />
-          <AppText variant="headline" color="aiText">
-            Insight
-          </AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <IconBubble icon="sparkles-outline" tone="ai" />
+          <View style={{ flex: 1, gap: 2 }}>
+            <AppText variant="headline" color="aiText">
+              Insight
+            </AppText>
+            <AppText color="aiText">{gardenInsight(plants, today)}</AppText>
+          </View>
         </View>
-        <AppText color="aiText">{gardenInsight(plants, today)}</AppText>
       </Card>
 
       <View style={{ flexDirection: 'row', gap: space.sm }}>

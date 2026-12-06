@@ -1,39 +1,35 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useColorScheme, View } from 'react-native';
 
-import { LIP, radius, space, THEMES, useColors, type ThemeInfo, type ThemeName } from '@/theme';
+import { radius, softShadow, space, THEMES, useColors, type ThemeInfo, type ThemeName } from '@/theme';
 import { Bouncy } from './motion';
 import { AppText } from './ui';
 
-/** A tiny preview of a theme: its sky, sun, hill and a button in its colors. */
+/** A tiny preview of a theme: its header, a card and a button in its colors. */
 function Preview({ theme }: { theme: ThemeInfo }) {
   const dark = useColorScheme() === 'dark';
   const t = dark ? theme.dark : theme.light;
   return (
-    <View
-      style={{
-        height: 76,
-        borderRadius: radius.small,
-        overflow: 'hidden',
-        backgroundColor: t.skyBottom,
-        backgroundImage: `linear-gradient(180deg, ${t.skyTop}, ${t.skyBottom})`,
-      }}>
-      <View style={{ position: 'absolute', top: 10, right: 12, width: 18, height: 18, borderRadius: 9, backgroundColor: dark ? t.sunGlow : t.sun }} />
-      <View style={{ position: 'absolute', left: '-20%', right: '-20%', top: 46, height: 120, borderRadius: 999, backgroundColor: t.hillFront }} />
+    <View style={{ height: 80, borderRadius: radius.small, overflow: 'hidden', backgroundColor: t.background }}>
+      <View style={{ height: 34, backgroundColor: t.header, borderBottomLeftRadius: 14, borderBottomRightRadius: 14 }} />
       <View
         style={{
           position: 'absolute',
           left: 10,
-          bottom: 10,
-          width: 54,
-          height: 16,
-          borderRadius: 8,
-          backgroundColor: t.brand,
-          borderBottomWidth: 3,
-          borderBottomColor: t.brandLip,
-        }}
-      />
-      <View style={{ position: 'absolute', left: 70, bottom: 10, width: 28, height: 16, borderRadius: 8, backgroundColor: t.surface }} />
+          right: 10,
+          top: 22,
+          height: 26,
+          borderRadius: 9,
+          backgroundColor: t.surface,
+          flexDirection: 'row',
+          alignItems: 'center',
+          paddingHorizontal: 7,
+          gap: 5,
+        }}>
+        <View style={{ width: 13, height: 13, borderRadius: 7, backgroundColor: t.brandSoft }} />
+        <View style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: t.border }} />
+      </View>
+      <View style={{ position: 'absolute', left: 10, right: 10, bottom: 8, height: 16, borderRadius: 8, backgroundColor: t.brand }} />
     </View>
   );
 }
@@ -52,23 +48,23 @@ export function ThemePicker({ value, onChange }: { value: ThemeName; onChange: (
             accessibilityRole="radio"
             accessibilityLabel={`${theme.label} colors`}
             accessibilityState={{ checked: selected }}
-            scaleTo={0.94}
-            style={{
-              flexBasis: '45%',
-              flexGrow: 1,
-              padding: space.sm,
-              gap: space.sm,
-              borderRadius: radius.card,
-              backgroundColor: c.surface,
-              borderWidth: selected ? 3 : 2,
-              borderColor: selected ? c.brand : c.border,
-              borderBottomWidth: (selected ? 3 : 2) + LIP,
-              borderBottomColor: selected ? c.brandLip : c.surfaceLip,
-            }}>
+            style={[
+              {
+                flexBasis: '45%',
+                flexGrow: 1,
+                padding: space.sm,
+                gap: space.sm,
+                borderRadius: radius.card,
+                backgroundColor: c.surface,
+                borderWidth: 2,
+                borderColor: selected ? c.brand : c.border,
+              },
+              selected ? softShadow() : null,
+            ]}>
             <Preview theme={theme} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 24 }}>
               <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={20} color={selected ? c.brand : c.textSecondary} />
-              <AppText variant="caption" style={{ fontWeight: '800', flex: 1 }}>
+              <AppText variant="caption" style={{ fontWeight: '600', flex: 1 }}>
                 {theme.label}
               </AppText>
             </View>

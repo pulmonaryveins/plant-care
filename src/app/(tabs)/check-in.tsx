@@ -10,7 +10,7 @@ import { useDbQuery } from '@/db/useDbQuery';
 import { checkInDueDate } from '@/services/care/overview';
 import { daysBetween, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
 import { useAppStore } from '@/store/app';
-import { LIP, radius, softShadow, space, useColors } from '@/theme';
+import { radius, softShadow, space, useColors } from '@/theme';
 
 export default function CheckInPicker() {
   const c = useColors();
@@ -53,10 +53,8 @@ export default function CheckInPicker() {
                 padding: space.md,
                 borderRadius: radius.card,
                 backgroundColor: c.surface,
-                borderWidth: 2,
-                borderColor: isDue ? c.ai : c.border,
-                borderBottomWidth: 2 + LIP,
-                borderBottomColor: isDue ? c.aiLip : c.surfaceLip,
+                borderWidth: isDue ? 1.5 : 0,
+                borderColor: c.ai,
               },
               softShadow(),
             ]}>

@@ -8,7 +8,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { confirmAsync } from '@/components/dialogs';
 import { Bouncy, PopIn, useFocusEntrance } from '@/components/motion';
-import { SceneBackground } from '@/components/scenery';
 import { AppText, Card, Chip, IconBubble, PrimaryButton } from '@/components/ui';
 import {
   addChatMessage,
@@ -32,7 +31,7 @@ import {
 } from '@/services/assistant/smartChat';
 import { toDayKey, toLocalStamp } from '@/services/scheduling/dates';
 import { saveSetting, useAppStore } from '@/store/app';
-import { hexAlpha, inputText, LIP, radius, softShadow, space, useColors } from '@/theme';
+import { inputText, radius, softShadow, space, useColors } from '@/theme';
 
 const GREETING =
   'Hi! I know your plants and their care. Ask about watering, light, pets, or problems like yellow leaves or bugs. Pick a plant above to talk about just that one.';
@@ -148,7 +147,6 @@ export default function AskScreen() {
       style={{ flex: 1, backgroundColor: c.background }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}>
-      <SceneBackground />
       <Animated.View style={[{ flex: 1 }, entrance]}>
         {/* Header + plant context chips */}
         <View style={{ paddingTop: insets.top + space.lg, paddingHorizontal: space.lg, gap: space.sm }}>
@@ -212,16 +210,20 @@ export default function AskScreen() {
 
         {/* Input */}
         <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'flex-end',
-            gap: space.sm,
-            padding: space.md,
-            borderTopLeftRadius: radius.card,
-            borderTopRightRadius: radius.card,
-            backgroundColor: c.surface,
-            ...softShadow(c.text),
-          }}>
+          style={[
+            {
+              flexDirection: 'row',
+              alignItems: 'flex-end',
+              gap: space.sm,
+              marginHorizontal: space.lg,
+              marginBottom: space.sm,
+              padding: 6,
+              paddingLeft: space.sm,
+              borderRadius: 28,
+              backgroundColor: c.surface,
+            },
+            softShadow(1.5),
+          ]}>
           <TextInput
             value={input}
             onChangeText={setInput}
@@ -239,12 +241,8 @@ export default function AskScreen() {
                 color: c.text,
                 maxHeight: 120,
                 minHeight: 44,
-                paddingHorizontal: space.md,
+                paddingHorizontal: space.sm,
                 paddingVertical: 11,
-                borderRadius: 22,
-                backgroundColor: c.background,
-                borderWidth: 2,
-                borderColor: c.border,
               },
             ]}
           />
@@ -253,14 +251,12 @@ export default function AskScreen() {
             disabled={!input.trim() || typing}
             accessibilityRole="button"
             accessibilityLabel="Send"
-            scaleTo={0.88}
+            scaleTo={0.9}
             style={{
-              width: 46,
-              height: 46,
-              borderRadius: 23,
+              width: 44,
+              height: 44,
+              borderRadius: 22,
               backgroundColor: c.brand,
-              borderBottomWidth: LIP,
-              borderBottomColor: c.brandLip,
               alignItems: 'center',
               justifyContent: 'center',
               opacity: !input.trim() || typing ? 0.4 : 1,
@@ -305,10 +301,7 @@ function Bubble({
             borderBottomRightRadius: mine ? 6 : radius.card,
             borderBottomLeftRadius: mine ? radius.card : 6,
             backgroundColor: mine ? c.brand : c.surface,
-            borderWidth: 2,
-            borderColor: mine ? c.brand : c.border,
-            borderBottomWidth: 2 + LIP,
-            borderBottomColor: mine ? c.brandLip : c.surfaceLip,
+            ...(mine ? null : softShadow()),
           }}>
           <AppText style={{ color: mine ? c.onBrand : c.text }}>{text}</AppText>
         </View>
@@ -328,17 +321,13 @@ function Bubble({
             flexDirection: 'row',
             alignItems: 'center',
             gap: 6,
-            minHeight: 42,
+            minHeight: 40,
             marginLeft: 38,
             paddingHorizontal: space.md,
             borderRadius: radius.pill,
             backgroundColor: c.aiSoft,
-            borderWidth: 2,
-            borderColor: hexAlpha(c.ai, 0.22),
-            borderBottomWidth: 2 + LIP,
-            borderBottomColor: hexAlpha(c.ai, 0.38),
           }}>
-          <AppText variant="caption" color="aiText" style={{ fontWeight: '800' }}>
+          <AppText variant="caption" color="aiText" style={{ fontWeight: '600' }}>
             {action.label}
           </AppText>
           <Ionicons name="chevron-forward" size={14} color={c.aiText} />

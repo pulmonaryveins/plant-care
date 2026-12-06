@@ -3,7 +3,7 @@ export type TaskKind = 'water' | 'plan_step' | 'feed' | 'rotate';
 export type CheckInCadence = 'weekly' | 'every3days' | 'daily';
 export type Category = 'tropical' | 'succulent' | 'herb' | 'fern' | 'flowering' | 'orchid';
 export type PetSafety = 'safe' | 'mild' | 'toxic';
-export type ColorTheme = 'meadow' | 'forest' | 'blossom' | 'classic';
+export type ColorTheme = 'forest' | 'sage' | 'mint' | 'classic';
 
 /** Local calendar day, `YYYY-MM-DD`. */
 export type DayKey = string;
@@ -89,7 +89,7 @@ export const DEFAULT_SETTINGS: Settings = {
   vacationUntil: null,
   onlineRecognition: false,
   smartChat: false,
-  colorTheme: 'meadow',
+  colorTheme: 'forest',
 };
 
 export interface ChatMessage {

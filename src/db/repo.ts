@@ -85,7 +85,7 @@ export async function listCareLog(db: SQLiteDatabase, plantId: number): Promise<
   );
 }
 
-const COLOR_THEMES = ['meadow', 'forest', 'blossom', 'classic'] as const satisfies readonly ColorTheme[];
+const COLOR_THEMES = ['forest', 'sage', 'mint', 'classic'] as const satisfies readonly ColorTheme[];
 
 const SETTING_KEYS: Record<keyof Settings, string> = {
   onboardingDone: 'onboarding_done',

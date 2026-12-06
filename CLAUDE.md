@@ -104,7 +104,7 @@ co-located *.test.ts           unit tests (never inside src/app/)
 - **plan_steps**: id, plant_id, ord, text, done
 - **care_log**: id, plant_id, date, text (auto-created when tasks are completed or check-ins saved)
 - **chat_messages**: id, date, role (`user|assistant`), text, plant_context, action (JSON)
-- **settings** (key/value): onboarding_done, camera_allowed, notifications_allowed, digest_time, care_days (JSON weekdays), check_in_cadence (`weekly|every3days|daily`), vacation_until, online_recognition, smart_chat, color_theme (`meadow|forest|blossom|classic`)
+- **settings** (key/value): onboarding_done, camera_allowed, notifications_allowed, digest_time, care_days (JSON weekdays), check_in_cadence (`weekly|every3days|daily`), vacation_until, online_recognition, smart_chat, color_theme (`forest|sage|mint|classic`)
 
 Dates: day-level fields (`next_water_date`, `due_date`, `vacation_until`) are local day keys `YYYY-MM-DD`; event times (`added_at`, check-in/log `date`, `done_at`) are local timestamps `YYYY-MM-DDTHH:mm:ss` (no zone, from `toLocalStamp`), so the first 10 characters are the local day key.
 
@@ -147,18 +147,18 @@ interface CareAssistant   { reply(message: string, ctx: AssistantContext): Promi
 - Better accuracy later: train a houseplant classifier (Colab, transfer learning, TF.js) and swap it in behind the same interface.
 - The app must work fully when recognition fails or is still downloading (fall back to the list).
 
-## 9. Design system: playful nature "game" look (decided 2026-12-06)
+## 9. Design system: clean modern plant app (decided 2026-12-06)
 
-The app should feel like a cozy nature game: illustrated scenery, chunky raised tiles, springy motion, small rewards. Original art only; never copy another app's look.
+Calm and modern, like a premium plant shop app: soft green-tinted backgrounds, one strong green, white cards with soft shadows, plants shown large. No game decoration (no scenery, raised "lips", particle bursts or bouncing icons).
 
-- **Color themes** live in `src/theme/palettes.ts`: *Sunny meadow* (default), *Deep forest*, *Blossom*, *Classic* (the original flat greens). Each has light + dark; dark follows the phone. Users pick in Settings → Colors (`color_theme`). Always read colors through `useColors()`; never hard-code hex in screens.
-- Tokens per theme: background, surface (+ `surfaceLip`), border, text, textSecondary, brand (+ Lip/Soft/Text, `onBrand`), ai (+ Lip/Soft/Text, `onAi`), sun (+ Soft/Text) for rewards, watch/attention status colors, and scenery (`skyTop`, `skyBottom`, `sunGlow`, `cloud`, `hillBack`, `hillFront`, `flower`, `flower2`).
+- **Color themes** live in `src/theme/palettes.ts`: *Forest* (default, deep green), *Sage*, *Fresh mint* (bright green with dark text on it), *Classic* (the original). Each has light + dark; dark follows the phone. Users pick in Settings → Colors (`color_theme`). Always read colors through `useColors()`; never hard-code hex in screens.
+- Tokens per theme: background, surface, border, text, textSecondary, brand (+ `brandSoft`, `brandText`, `onBrand`), `header` (+ `onHeader`, `onHeaderSecondary`) for colored headers, ai (+ Soft/Text, `onAi`), watch/attention status colors.
 - `palettes.test.ts` checks every text/background pair at 4.5:1 in every theme. Add new pairs there when you put text on a new color.
-- Type: **Nunito** on web (variable font, `public/fonts`, OFL), system font on native. Large title 32 black, title 22, headline 17, body 15, caption 13 (bold-ish weights); respect font scaling.
-- Shapes: cards radius 22 with a 2pt border and a 4pt darker bottom "lip" (`LIP`) + soft shadow; chips fully rounded with a lip; buttons are 52pt faces on a 4pt lip that press down; touch targets ≥ 44pt. Use safe-area insets.
-- Scenery: `SceneBackground` (gradient sky, sun or moon, drifting clouds, SVG hills) sits behind every page; Classic stays flat. Plant illustrations stand on a small hill tile (`PlantImage`).
-- Motion: page entrance on every focus (`useFocusEntrance`, also replaces stack animations on web), staggered pop-in of page blocks (`PopIn`), springy presses (`Bouncy`), leaf burst on completing tasks (`LeafBurst`), gentle sway on plants, hopping-leaf loader, animated splash (`SplashIntro`). Everything honors Reduce Motion (`useReducedMotion`), and decorative pieces are hidden from screen readers.
-- Icons: `@expo/vector-icons` (Ionicons), filled variants for emphasis. App icons: `public/icon-*.png`, `public/apple-touch-icon.png`. No emoji in the UI.
+- Type: **Outfit** on web (variable font, `public/fonts`, OFL), system font on native. Large title 30 bold, title 21 semibold, headline 16 semibold, body 15, caption 13; respect font scaling.
+- Layout: Today has a green `HeroHeader` (greeting, date, add button) with the summary card overlapping it; plant detail has a soft green hero with round back/ask buttons, a large plant, thumbnail switcher and stat tiles (water, next water, pets). Other pages: title row with an optional round action button.
+- Shapes: cards radius 20, white, soft wide shadow (hairline border in dark mode); buttons and chips fully rounded (pills), 52pt tall buttons, optional icon in a small circle; round 44pt icon buttons; floating pill tab bar with a soft green pill behind the active icon. Touch targets ≥ 44pt. Use safe-area insets.
+- Motion (subtle): pages fade and rise a little on every focus (`useFocusEntrance`, also on web), page blocks fade in staggered (`PopIn`), presses scale slightly (`Bouncy`), task checks pop, progress bars fill smoothly, short launch screen (`SplashIntro`). Everything honors Reduce Motion.
+- Icons: `@expo/vector-icons` (Ionicons), outline style, filled for the active tab. App icons: `public/icon-*.png`, `public/apple-touch-icon.png`. No emoji in the UI.
 
 ## 10. Rules for Claude Code
 
