@@ -54,6 +54,9 @@ export const type = {
 
 export type TypeVariant = keyof typeof type;
 
+/** Text inputs: iPhone Safari zooms the page in on focus when input text is smaller than 16px. */
+export const inputText = { fontSize: 16, fontWeight: '400' } as const;
+
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
 export const radius = { card: 16, small: 10, pill: 999 } as const;
 export const minTouch = 44;

@@ -13,7 +13,7 @@ import { buildCarePlan, createPlant, type Drainage, type Light } from '@/service
 import { deletePhoto, savePhoto } from '@/services/photos/photoStore';
 import { toDayKey } from '@/services/scheduling/dates';
 import { afterChange, useAppStore } from '@/store/app';
-import { radius, space, type as typeScale, useColors } from '@/theme';
+import { inputText, radius, space, useColors } from '@/theme';
 
 type Stage =
   | { kind: 'camera' }
@@ -253,7 +253,7 @@ export default function AddPlant() {
               accessibilityLabel="Plant name"
               returnKeyType="done"
               style={[
-                typeScale.body,
+                inputText,
                 { color: c.text, borderWidth: 1, borderColor: c.border, borderRadius: radius.small, padding: space.md, minHeight: 44 },
               ]}
             />

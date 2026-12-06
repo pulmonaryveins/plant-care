@@ -155,7 +155,7 @@ function petAnswer(targets: Plant[], species: CareProfile | null, plants: Plant[
     const safe = plants.length - unsafe.length;
     if (safe) lines.push(`Your other ${safe === 1 ? 'plant is' : `${safe} plants are`} safe.`);
   }
-  if (risky) lines.push('Keep it out of reach. ' + VET_LINE);
+  if (risky) lines.push(/out of reach|away from pets/i.test(lines.join(' ')) ? VET_LINE : `Keep it out of reach. ${VET_LINE}`);
   return { text: lines.join('\n') };
 }
 

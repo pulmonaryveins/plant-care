@@ -20,7 +20,7 @@ import type { ChatMessage, CheckIn } from '@/db/types';
 import { useDbQuery } from '@/db/useDbQuery';
 import { reply, suggestions, type AssistantAction, type AssistantReply } from '@/services/assistant/rulesAssistant';
 import { toDayKey, toLocalStamp } from '@/services/scheduling/dates';
-import { radius, space, type as typeScale, useColors } from '@/theme';
+import { inputText, radius, space, useColors } from '@/theme';
 
 const GREETING =
   'Hi! I know your plants and their care. Ask about watering, light, pets, or problems like yellow leaves or bugs. Pick a plant above to talk about just that one.';
@@ -172,7 +172,7 @@ export default function AskScreen() {
           submitBehavior="submit"
           returnKeyType="send"
           style={[
-            typeScale.body,
+            inputText,
             {
               flex: 1,
               color: c.text,
