@@ -81,3 +81,13 @@ export const DEFAULT_SETTINGS: Settings = {
   checkInCadence: 'weekly',
   vacationUntil: null,
 };
+
+export interface ChatMessage {
+  id: number;
+  date: string;
+  role: 'user' | 'assistant';
+  text: string;
+  plantContext: number | null;
+  /** JSON of the assistant's action button, if any. */
+  action: string | null;
+}

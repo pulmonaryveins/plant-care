@@ -108,7 +108,8 @@ export default function PlantDetailScreen() {
         <Row icon="camera-outline" label="Next photo check-in" value={`${relativeDayLabel(nextCheckIn, today)} · ${formatDay(nextCheckIn)}`} />
       </Card>
 
-      <View style={{ flexDirection: 'row' }}>
+      <View style={{ flexDirection: 'row', gap: space.md }}>
+        <PrimaryButton label="Ask about it" variant="ai" onPress={() => router.push(`/ask?plantId=${plant.id}`)} />
         <PrimaryButton label="Take photos" accessibilityHint="Starts a photo check-in" onPress={() => router.push({ pathname: '/check-in/[plantId]', params: { plantId: String(plant.id) } })} />
       </View>
 

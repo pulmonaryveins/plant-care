@@ -54,7 +54,7 @@ Fix every error and warning you introduce before moving on.
 | Plant ID | Zero-shot **CLIP** (`Xenova/clip-vit-base-patch32`, q8) via **@huggingface/transformers** in a module Web Worker (`public/plant-id/worker.js`). Text embeddings per species are precomputed (`npm run plant-embeddings` → `public/plant-id/embeddings.json`). The runtime is copied into `public/plant-id/vendor/` on install (not committed). Tested: ~8/14 right first, ~13/14 in top 3. |
 | Plant-or-not | Same CLIP pass compares 'plant' vs ~35 everyday prompts; < 45% plant = rejected. Tested: 78/78 everyday photos rejected, 14/14 houseplants accepted. |
 | Symptoms | Hybrid. Photo (CLIP, one-to-one vs "healthy", ≥ 95%): pests, leaf spots/mildew only (what it detects reliably). Quick one-tap questions (`src/services/care/checkInQuestions.ts`): yellow leaves, drooping, brown tips, soil, roots. Both feed `evaluateHealth`. No mock health analysis anywhere. |
-| Chat assistant | Skipped for now. |
+| Chat assistant | Rule-based (`src/services/assistant/rulesAssistant.ts`): keyword intents (pets, symptoms, water, light, repot, feed, today, status, settings, add) answered from the care book + the user's plants, schedule, care log and check-ins, with action buttons. Pet answers come only from the care book and end with the vet line. Messages saved in `chat_messages`. Optional later: an on-device small LLM (WebGPU) layered on top, never for pet-safety facts. |
 | Tests | **jest-expo** + **@testing-library/react-native** |
 
 Allowed packages are the ones above plus their required peers. **Ask before adding anything else.**
@@ -167,7 +167,7 @@ Plant illustrations are SVGs in `assets/plants/` (render with expo-image). Icons
 - **Phase 2 – Daily loop**: task generation, toggle / mark all done, care log, care days, notification digest, vacation mode, onboarding flow, empty states.
 - **Phase 3 – Camera & check-ins (mock AI)**: guided camera, photo storage, Add plant flow, check-in flow, results, plan steps to Today, timeline, cadence rules.
 - **Phase 4 – On-device vision**: *deferred* (needs a paid account for a dev build). Low-confidence follow-ups are done; mocks in `src/services/ai/index.ts` are the swap point.
-- **Phase 5 – Ask**: *skipped for now* at the developer's request. The Ask tab is a placeholder.
+- **Phase 5 – Ask**: rule-based assistant done (context chips, saved chat, suggestions, action buttons, "Ask about it" on plant pages).
 - **Phase 6 – Polish**: backup export/import, dark mode pass, accessibility audit done. Still open: app icon and splash art. TestFlight needs a paid account.
 
 Status (2026-12-06): Phases 1–3 and 6 done; moved to web (PWA on Vercel) with real plant recognition via CLIP. Open: deploy, test on iPhone Safari, real health check.

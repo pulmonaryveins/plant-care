@@ -3,6 +3,7 @@ import type { SQLiteDatabase } from 'expo-sqlite';
 import {
   DEFAULT_SETTINGS,
   type CareLogEntry,
+  type ChatMessage,
   type CareTask,
   type CheckIn,
   type DayKey,
@@ -115,4 +116,30 @@ export async function setSetting<K extends keyof Settings>(
     SETTING_KEYS[field],
     JSON.stringify(value),
   );
+}
+
+export async function listChatMessages(db: SQLiteDatabase): Promise<ChatMessage[]> {
+  return db.getAllAsync<ChatMessage>(
+    'SELECT id, date, role, text, plant_context AS plantContext, action FROM chat_messages ORDER BY id',
+  );
+}
+
+export async function addChatMessage(db: SQLiteDatabase, m: Omit<ChatMessage, 'id'>): Promise<number> {
+  const r = await db.runAsync(
+    'INSERT INTO chat_messages (date, role, text, plant_context, action) VALUES (?, ?, ?, ?, ?)',
+    m.date, m.role, m.text, m.plantContext, m.action,
+  );
+  return r.lastInsertRowId;
+}
+
+export async function clearChat(db: SQLiteDatabase): Promise<void> {
+  await db.runAsync('DELETE FROM chat_messages');
+}
+
+/** plantId → day of the last "Watered" log entry. */
+export async function lastWateredDays(db: SQLiteDatabase): Promise<Map<number, DayKey>> {
+  const rows = await db.getAllAsync<{ plantId: number; day: DayKey }>(
+    "SELECT plant_id AS plantId, substr(max(date), 1, 10) AS day FROM care_log WHERE text = 'Watered' GROUP BY plant_id",
+  );
+  return new Map(rows.map((r) => [r.plantId, r.day]));
 }
