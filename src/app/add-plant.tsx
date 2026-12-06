@@ -84,7 +84,8 @@ export default function AddPlant() {
               return;
             }
             const matches = result.matches.slice(0, 3);
-            setChosenKey(matches[0]?.speciesKey ?? null);
+            // Only pre-select a confident match; when unsure the user has to pick, because the wrong species means the wrong care.
+            setChosenKey(matches[0] && matches[0].confidence >= UNSURE ? matches[0].speciesKey : null);
             setShowAll(matches.length === 0);
             setStage({ kind: 'confirm', photo, matches, failed: false });
           } catch (e) {
@@ -175,7 +176,7 @@ export default function AddPlant() {
         <AppText color="textSecondary">Plant recognition runs in the web version. Pick your plant from the list.</AppText>
       ) : null}
       {unsure ? (
-        <AppText color="textSecondary">Not sure about this one. Pick the closest, or choose from the list.</AppText>
+        <AppText color="textSecondary">Not sure about this one. Tap the right plant, or choose from the list. Getting this right matters: each plant needs different care.</AppText>
       ) : null}
 
       {stage.matches.map((m) => {

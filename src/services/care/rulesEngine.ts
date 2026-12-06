@@ -94,8 +94,13 @@ const RULES: Record<Symptom, Rule> = {
     body: (p, i) =>
       i.lastWateredDaysAgo !== null && i.lastWateredDaysAgo < p.waterIntervalDays / 2
         ? `Yellow leaves usually mean the soil stays wet too long. You watered ${i.lastWateredDaysAgo === 0 ? 'today' : `${i.lastWateredDaysAgo} days ago`}, so let it dry out more first.`
-        : 'Yellow leaves usually mean the soil stays wet too long. A few old lower leaves turning yellow is also normal.',
-    steps: (p) => ['Remove the yellow leaves', `Before watering, check the soil: ${p.waterText}`],
+        : 'Yellow leaves have two common causes: soil that stays wet too long (most common) or soil left bone dry. Your finger tells which. A few old lower leaves turning yellow is also normal.',
+    steps: (p) => [
+      'Push a finger 2 cm into the soil',
+      'Wet or soggy: do not water. Let it dry out and check it has a drainage hole',
+      `Bone dry: water slowly until it drains out of the bottom. ${p.waterText}`,
+      'Remove leaves that are fully yellow',
+    ],
     followUp: {
       question: 'Does the soil feel wet right now?',
       options: [

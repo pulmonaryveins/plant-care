@@ -132,6 +132,11 @@ function TaskGroup({
   return (
     <Card>
       <SectionTitle>{title}</SectionTitle>
+      {title === 'Water' ? (
+        <AppText variant="caption" color="textSecondary">
+          Feel the soil first. Water only if the top is dry; skip it if it is still damp.
+        </AppText>
+      ) : null}
       {tasks.map((t) => (
         <TaskRow key={t.id} task={t} plantName={names.get(t.plantId) ?? ''} onToggle={() => onToggle(t)} />
       ))}

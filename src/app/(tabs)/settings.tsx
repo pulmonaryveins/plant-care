@@ -212,6 +212,15 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
+        <SectionTitle>About the advice</SectionTitle>
+        <AppText color="textSecondary">
+          Care tips are general guidance from common plant-care sources; pet safety is checked against the ASPCA list. Recognition and
+          check-ins are best guesses, not an expert diagnosis. When in doubt, feel the soil before watering, and ask a garden centre if a
+          plant keeps getting worse.
+        </AppText>
+      </Card>
+
+      <Card>
         <SectionTitle>Backup</SectionTitle>
         <AppText color="textSecondary">Save a backup file to Files or iCloud Drive, and restore it on a new phone.</AppText>
         <View style={{ flexDirection: 'row', gap: space.md }}>

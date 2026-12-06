@@ -146,7 +146,7 @@ export default function AskScreen() {
           </View>
         ) : null}
         <AppText variant="caption" color="textSecondary" style={{ textAlign: 'center', paddingTop: space.sm }}>
-          Answers come from your plants and the care book, on this phone.
+          General plant-care guidance from common sources, not an expert diagnosis. If a plant keeps getting worse, ask a garden centre. If a pet ate a plant, call your vet.
         </AppText>
       </ScrollView>
 

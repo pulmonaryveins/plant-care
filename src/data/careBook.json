@@ -9,7 +9,7 @@
       "waterText": "Water about once a week, when the roots look silvery and the bark is dry. Let all water drain away; never leave it standing in water.",
       "lightText": "Bright, indirect light. An east window is ideal. No hot midday sun.",
       "petSafety": "safe",
-      "petText": "Moth orchids are not toxic to cats or dogs.",
+      "petText": "Moth orchids are not toxic to cats or dogs. (Source: ASPCA)",
       "notes": "Green, firm roots are healthy. Brown, mushy roots mean too much water.",
       "looksLike": "broad flat petals on an arching stem and thick oval leaves"
     },
@@ -22,7 +22,7 @@
       "waterText": "Keep the soil lightly moist. Water when the top of the soil feels dry, often every 1–2 days.",
       "lightText": "As much sun as possible: a south window, 6+ hours of light.",
       "petSafety": "safe",
-      "petText": "Basil is not toxic to cats or dogs.",
+      "petText": "Basil is not toxic to cats or dogs. (Source: ASPCA)",
       "notes": "Pinch off flower buds to keep the leaves coming.",
       "looksLike": "soft bright green oval leaves on a bushy herb"
     },
@@ -35,7 +35,7 @@
       "waterText": "Water when the top half of the soil is dry, about once a week.",
       "lightText": "Low to bright indirect light. Tolerates shade but grows slower.",
       "petSafety": "toxic",
-      "petText": "Pothos is toxic to cats and dogs. Chewing it causes mouth irritation, drooling and vomiting.",
+      "petText": "Pothos is toxic to cats and dogs: mouth irritation, drooling, vomiting and trouble swallowing. (Source: ASPCA)",
       "notes": "Yellow leaves usually mean too much water.",
       "looksLike": "trailing vines with heart-shaped green and yellow variegated leaves"
     },
@@ -47,8 +47,8 @@
       "waterIntervalDays": 14,
       "waterText": "Water only when the soil is completely dry, about every 2–3 weeks. Less in winter.",
       "lightText": "Any light from low to bright. Avoid sudden full sun.",
-      "petSafety": "mild",
-      "petText": "Snake plant is mildly toxic to cats and dogs and can cause an upset stomach.",
+      "petSafety": "toxic",
+      "petText": "Snake plant is toxic to cats and dogs: nausea, vomiting and diarrhea. (Source: ASPCA)",
       "notes": "Overwatering is the main way to kill it.",
       "looksLike": "tall stiff upright sword-shaped leaves with banded patterns and yellow edges"
     },
@@ -61,7 +61,7 @@
       "waterText": "Water when the top 3–5 cm of soil is dry, about once a week.",
       "lightText": "Bright, indirect light. Direct sun can scorch the leaves.",
       "petSafety": "toxic",
-      "petText": "Monstera is toxic to cats and dogs. Chewing it causes mouth pain, drooling and vomiting.",
+      "petText": "Monstera is toxic to cats and dogs: mouth irritation, drooling, vomiting and trouble swallowing. (Source: ASPCA)",
       "notes": "Wipe the big leaves now and then so they can take in light.",
       "looksLike": "very large glossy leaves with holes and deep splits"
     },
@@ -74,7 +74,7 @@
       "waterText": "Water deeply, then wait until the soil is fully dry, about every 2–3 weeks.",
       "lightText": "Bright light with some direct sun. A south or west window works well.",
       "petSafety": "toxic",
-      "petText": "Aloe vera is toxic to cats and dogs and can cause vomiting and lethargy.",
+      "petText": "Aloe vera is toxic to cats and dogs: vomiting, lethargy and diarrhea. (Source: ASPCA)",
       "notes": "Soft, brown leaves mean too much water.",
       "looksLike": "a low rosette of thick fleshy grey-green spiky leaves"
     },
@@ -87,7 +87,7 @@
       "waterText": "Water when the top of the soil is dry. It droops when thirsty and perks up after watering.",
       "lightText": "Medium to low indirect light. No direct sun.",
       "petSafety": "toxic",
-      "petText": "Peace lily is toxic to cats and dogs. It irritates the mouth and stomach.",
+      "petText": "Peace lily is toxic to cats and dogs: mouth irritation, drooling, vomiting and trouble swallowing. (It is not a true lily; true lilies are far more dangerous to cats.) (Source: ASPCA)",
       "notes": "Brown leaf tips often come from dry air or tap water.",
       "looksLike": "dark glossy leaves and white hooded flowers"
     },
@@ -100,7 +100,7 @@
       "waterText": "Keep the soil evenly moist; never let it dry out completely.",
       "lightText": "Bright, indirect light. Likes humidity, such as a bathroom.",
       "petSafety": "safe",
-      "petText": "Boston fern is not toxic to cats or dogs.",
+      "petText": "Boston fern is not toxic to cats or dogs. (Source: ASPCA)",
       "notes": "Crispy fronds mean the air or soil is too dry.",
       "looksLike": "arching fronds with many small leaflets"
     },
@@ -113,7 +113,7 @@
       "waterText": "Water when the top half of the soil is dry, about once a week.",
       "lightText": "Medium to bright indirect light. Tolerates lower light.",
       "petSafety": "toxic",
-      "petText": "Philodendron is toxic to cats and dogs. Chewing it can cause mouth irritation, drooling and vomiting.",
+      "petText": "Philodendron is toxic to cats and dogs: mouth irritation, drooling and vomiting. (Source: ASPCA)",
       "notes": "Very forgiving. Trim long vines to keep it bushy.",
       "looksLike": "glossy heart-shaped leaves on climbing or trailing stems"
     },
@@ -126,7 +126,7 @@
       "waterText": "Water only when the soil is completely dry, about every 2–3 weeks.",
       "lightText": "Low to bright indirect light. One of the best plants for dim rooms.",
       "petSafety": "toxic",
-      "petText": "ZZ plant is toxic to cats and dogs. Chewing it can cause mouth irritation, drooling and vomiting.",
+      "petText": "ZZ plant is not on the ASPCA list, but like its relatives it contains irritating calcium oxalate crystals. Treat it as toxic and keep it away from pets.",
       "notes": "Stores water in its thick roots, so overwatering is the main risk.",
       "looksLike": "stiff upright stems with rows of waxy dark green oval leaves"
     },
@@ -139,7 +139,7 @@
       "waterText": "Water when the top of the soil is dry, about once a week.",
       "lightText": "Bright, indirect light. Tolerates some shade.",
       "petSafety": "safe",
-      "petText": "Spider plant is not toxic to cats or dogs.",
+      "petText": "Spider plant is not toxic to cats or dogs. (Source: ASPCA)",
       "notes": "Brown tips often come from tap water; rainwater or filtered water helps.",
       "looksLike": "long thin arching green and white striped leaves"
     },
@@ -152,7 +152,7 @@
       "waterText": "Water when the top 3–5 cm of soil is dry, about every 10 days.",
       "lightText": "Bright, indirect light. Avoid moving it around; it drops leaves when it changes spot.",
       "petSafety": "mild",
-      "petText": "Rubber plant sap is mildly toxic to cats and dogs and can upset the stomach.",
+      "petText": "Rubber plant (Ficus elastica) is not on the ASPCA list. Its milky sap can irritate the mouth and stomach, and related figs are listed as toxic, so keep it out of reach.",
       "notes": "Wipe the big leaves now and then so they can take in light.",
       "looksLike": "large thick shiny dark oval leaves on a woody stem"
     },
@@ -165,7 +165,7 @@
       "waterText": "Water deeply, then wait until the soil is fully dry, about every 2–3 weeks.",
       "lightText": "Bright light with some direct sun.",
       "petSafety": "toxic",
-      "petText": "Jade plant is toxic to cats and dogs. Chewing it can cause vomiting and wobbliness.",
+      "petText": "Jade plant is toxic to cats and dogs: vomiting and wobbliness. (Source: ASPCA)",
       "notes": "Wrinkled leaves mean thirsty; soft yellow leaves mean too much water.",
       "looksLike": "small thick round fleshy leaves on woody branches"
     },
@@ -178,7 +178,7 @@
       "waterText": "Let the top half of the soil dry out, about every 10 days.",
       "lightText": "Medium to bright indirect light.",
       "petSafety": "safe",
-      "petText": "Peperomia is not toxic to cats or dogs.",
+      "petText": "Peperomia is not toxic to cats or dogs. (Source: ASPCA)",
       "notes": "Thick leaves store water, so it prefers a little too dry over too wet.",
       "looksLike": "small round thick leaves in a compact clump"
     },
@@ -191,7 +191,7 @@
       "waterText": "Keep the soil lightly moist; water when the top is just dry.",
       "lightText": "Medium indirect light. No direct sun.",
       "petSafety": "safe",
-      "petText": "Calathea is not toxic to cats or dogs.",
+      "petText": "Calathea is not toxic to cats or dogs. (Source: ASPCA)",
       "notes": "Curling or crispy leaves mean the air is too dry. Filtered water helps.",
       "looksLike": "patterned striped leaves with purple undersides"
     },
@@ -204,7 +204,7 @@
       "waterText": "Water when the top 5 cm of soil is dry, about once a week.",
       "lightText": "Bright light, some gentle direct sun is fine. Keep it in one spot.",
       "petSafety": "mild",
-      "petText": "Fiddle leaf fig sap is mildly toxic to cats and dogs and can upset the stomach.",
+      "petText": "Fiddle leaf fig is not on the ASPCA list. Its milky sap can irritate the mouth and stomach, and related figs are listed as toxic, so keep it out of reach.",
       "notes": "Brown spots usually mean too much water.",
       "looksLike": "large violin-shaped leaves on a tall stem"
     },
@@ -217,7 +217,7 @@
       "waterText": "Keep the soil lightly moist; water when the top is dry.",
       "lightText": "Bright, indirect light. Likes cooler rooms.",
       "petSafety": "toxic",
-      "petText": "English ivy is toxic to cats and dogs. Chewing it can cause mouth irritation, drooling and vomiting.",
+      "petText": "English ivy is toxic to cats and dogs: vomiting, stomach pain, drooling and diarrhea. (Source: ASPCA)",
       "notes": "Spider mites love dry air; rinse the leaves now and then.",
       "looksLike": "climbing or trailing vines with small pointed lobed leaves"
     },
@@ -230,7 +230,7 @@
       "waterText": "Water when the top 3 cm of soil is dry, about once a week.",
       "lightText": "Medium to bright indirect light.",
       "petSafety": "toxic",
-      "petText": "Dumb cane is toxic to cats and dogs. Chewing it can cause mouth irritation, drooling and vomiting.",
+      "petText": "Dumb cane is toxic to cats and dogs: mouth irritation, drooling, vomiting and trouble swallowing. (Source: ASPCA)",
       "notes": "Wash your hands after cutting it; the sap irritates skin.",
       "looksLike": "large leaves with cream and green blotches"
     },
@@ -243,7 +243,7 @@
       "waterText": "Water only when the soil is bone dry, about every 3–4 weeks; even less in winter.",
       "lightText": "As much direct sun as possible.",
       "petSafety": "mild",
-      "petText": "Most cacti are not toxic, but the spines can hurt pets. Keep it out of reach.",
+      "petText": "Most true cacti are not toxic (ASPCA), but the spines can hurt pets, and some look-alikes such as pencil cactus are toxic. Keep it out of reach.",
       "notes": "Rot at the base means too much water.",
       "looksLike": "a spiny round or columnar succulent"
     },
@@ -256,7 +256,7 @@
       "waterText": "Water when the top half of the soil is dry. It likes more water than desert cacti.",
       "lightText": "Bright, indirect light.",
       "petSafety": "safe",
-      "petText": "Christmas cactus is not toxic to cats or dogs.",
+      "petText": "Christmas cactus is not toxic to cats or dogs. (Source: ASPCA)",
       "notes": "Cool nights in autumn help it flower.",
       "looksLike": "flat segmented stems with pink tubular flowers"
     },
@@ -269,7 +269,7 @@
       "waterText": "Keep the soil lightly moist. Water from below and keep water off the leaves.",
       "lightText": "Bright, indirect light.",
       "petSafety": "safe",
-      "petText": "African violet is not toxic to cats or dogs.",
+      "petText": "African violet is not toxic to cats or dogs. (Source: ASPCA)",
       "notes": "Cold water on the leaves leaves pale spots.",
       "looksLike": "fuzzy round leaves and small purple flowers"
     },
@@ -282,7 +282,7 @@
       "waterText": "Water when the top 3 cm of soil is dry, about once a week.",
       "lightText": "Bright, indirect light for flowers.",
       "petSafety": "toxic",
-      "petText": "Anthurium is toxic to cats and dogs. Chewing it can cause mouth irritation, drooling and vomiting.",
+      "petText": "Anthurium is toxic to cats and dogs: mouth irritation, drooling, vomiting and trouble swallowing. (Source: ASPCA)",
       "notes": "Likes humid air; a bathroom with a window is ideal.",
       "looksLike": "glossy red heart-shaped flowers with a yellow spike"
     },
@@ -295,7 +295,7 @@
       "waterText": "Water when the top half of the soil is dry, about every 9 days.",
       "lightText": "Low to medium indirect light.",
       "petSafety": "toxic",
-      "petText": "Chinese evergreen is toxic to cats and dogs. Chewing it can cause mouth irritation, drooling and vomiting.",
+      "petText": "Chinese evergreen is toxic to cats and dogs: mouth pain and swelling, drooling, vomiting and trouble swallowing. (Source: ASPCA)",
       "notes": "Keep it away from cold drafts.",
       "looksLike": "lance-shaped leaves with silver and green patterns"
     },
@@ -308,7 +308,7 @@
       "waterText": "Water when the top 3 cm of soil is dry, about once a week.",
       "lightText": "Low to medium indirect light.",
       "petSafety": "safe",
-      "petText": "Parlor palm is not toxic to cats or dogs.",
+      "petText": "Parlor palm is not toxic to cats or dogs. (Source: ASPCA)",
       "notes": "Brown tips usually mean dry air or uneven watering.",
       "looksLike": "small palm with feathery arching fronds"
     }
@@ -319,42 +319,42 @@
       "waterText": "Water when the top few centimetres of soil are dry.",
       "lightText": "Bright, indirect light.",
       "petSafety": "mild",
-      "petText": "Safety for pets is unknown for this plant. Keep it out of reach to be safe."
+      "petText": "Not sure about this plant. Until you know, treat it as toxic and keep it away from pets."
     },
     "succulent": {
       "waterIntervalDays": 14,
       "waterText": "Water only when the soil is completely dry.",
       "lightText": "Bright light with some direct sun.",
       "petSafety": "mild",
-      "petText": "Safety for pets is unknown for this plant. Keep it out of reach to be safe."
+      "petText": "Not sure about this plant. Until you know, treat it as toxic and keep it away from pets."
     },
     "herb": {
       "waterIntervalDays": 2,
       "waterText": "Keep the soil lightly moist.",
       "lightText": "As much sun as possible.",
       "petSafety": "mild",
-      "petText": "Safety for pets is unknown for this plant. Keep it out of reach to be safe."
+      "petText": "Not sure about this plant. Until you know, treat it as toxic and keep it away from pets."
     },
     "fern": {
       "waterIntervalDays": 3,
       "waterText": "Keep the soil evenly moist.",
       "lightText": "Bright, indirect light and humid air.",
       "petSafety": "mild",
-      "petText": "Safety for pets is unknown for this plant. Keep it out of reach to be safe."
+      "petText": "Not sure about this plant. Until you know, treat it as toxic and keep it away from pets."
     },
     "flowering": {
       "waterIntervalDays": 5,
       "waterText": "Water when the top of the soil is dry.",
       "lightText": "Bright, indirect light.",
       "petSafety": "mild",
-      "petText": "Safety for pets is unknown for this plant. Keep it out of reach to be safe."
+      "petText": "Not sure about this plant. Until you know, treat it as toxic and keep it away from pets."
     },
     "orchid": {
       "waterIntervalDays": 7,
       "waterText": "Water when the roots look silvery and the bark is dry.",
       "lightText": "Bright, indirect light.",
       "petSafety": "mild",
-      "petText": "Safety for pets is unknown for this plant. Keep it out of reach to be safe."
+      "petText": "Not sure about this plant. Until you know, treat it as toxic and keep it away from pets."
     }
   }
 }
