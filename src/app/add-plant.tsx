@@ -1,20 +1,26 @@
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
-import { ActivityIndicator, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 import { GuidedCamera } from '@/components/GuidedCamera';
+import { PhotoView, PlantImage } from '@/components/plant';
 import { AppText, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
 import { identifier, type SpeciesMatch } from '@/services/ai';
 import { allSpecies, getCareProfile } from '@/services/care/careBook';
 import { buildCarePlan, createPlant, type Drainage, type Light } from '@/services/care/plants';
-import { deletePhoto, photoUri, savePhoto } from '@/services/photos/photoStore';
+import { deletePhoto, savePhoto } from '@/services/photos/photoStore';
 import { toDayKey } from '@/services/scheduling/dates';
 import { afterChange, useAppStore } from '@/store/app';
 import { radius, space, type as typeScale, useColors } from '@/theme';
 
-type Stage = { kind: 'camera' } | { kind: 'identifying' } | { kind: 'confirm'; photo: string; matches: SpeciesMatch[] };
+type Stage =
+  | { kind: 'camera' }
+  | { kind: 'identifying' }
+  | { kind: 'confirm'; photo: string; matches: SpeciesMatch[]; failed: boolean };
+
+/** Below this the best guess is shown as unsure. */
+const UNSURE = 0.3;
 
 const LIGHTS: { key: Light; label: string }[] = [
   { key: 'low', label: 'Low light' },
@@ -33,7 +39,7 @@ export default function AddPlant() {
   const onboarding = useLocalSearchParams<{ onboarding?: string }>().onboarding === '1';
   const careDays = useAppStore((s) => s.settings.careDays);
   const [stage, setStage] = useState<Stage>({ kind: 'camera' });
-  const [matchIndex, setMatchIndex] = useState(0);
+  const [download, setDownload] = useState<number | null>(null);
   const [chosenKey, setChosenKey] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [nickname, setNickname] = useState('');
@@ -41,8 +47,16 @@ export default function AddPlant() {
   const [drainage, setDrainage] = useState<Drainage>('yes');
   const [saving, setSaving] = useState(false);
 
+  // Start loading the model while the user takes the photo (first time: one download, then cached).
+  useEffect(() => {
+    identifier.prepare((f) => setDownload(f)).then(
+      () => setDownload(null),
+      () => setDownload(null),
+    );
+  }, []);
+
   const leave = (photo?: string) => {
-    deletePhoto(photo);
+    void deletePhoto(photo);
     if (onboarding) router.replace('/onboarding/ready');
     else router.back();
   };
@@ -55,8 +69,16 @@ export default function AddPlant() {
         onDone={async ([uri]) => {
           setStage({ kind: 'identifying' });
           const photo = await savePhoto(uri!);
-          const [matches] = await Promise.all([identifier.identify(photoUri(photo)), new Promise((r) => setTimeout(r, 1200))]);
-          setStage({ kind: 'confirm', photo, matches });
+          try {
+            const matches = (await identifier.identify(photo)).slice(0, 3);
+            setChosenKey(matches[0]?.speciesKey ?? null);
+            setShowAll(matches.length === 0);
+            setStage({ kind: 'confirm', photo, matches, failed: false });
+          } catch (e) {
+            console.warn('identify failed', e);
+            setShowAll(true);
+            setStage({ kind: 'confirm', photo, matches: [], failed: true });
+          }
         }}
       />
     );
@@ -64,26 +86,31 @@ export default function AddPlant() {
 
   if (stage.kind === 'identifying') {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, backgroundColor: c.background }}>
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xl, backgroundColor: c.background }}>
         <ActivityIndicator size="large" color={c.ai} />
-        <AppText variant="headline">Identifying your plant…</AppText>
-        <AppText color="textSecondary">Running on your iPhone</AppText>
+        <AppText variant="headline">Recognising your plant…</AppText>
+        <AppText color="textSecondary" style={{ textAlign: 'center' }}>
+          {download !== null
+            ? `First time only: downloading plant recognition (${Math.round(download * 100)}%). Best on Wi-Fi.`
+            : 'Running on your iPhone. Your photo stays here.'}
+        </AppText>
       </View>
     );
   }
 
-  const match = stage.matches[matchIndex];
-  const speciesKey = chosenKey ?? match.speciesKey;
-  const profile = getCareProfile(speciesKey);
+  const speciesKey = chosenKey;
+  const profile = speciesKey ? getCareProfile(speciesKey) : null;
+  const unsure = stage.matches.length > 0 && stage.matches[0].confidence < UNSURE;
 
   const create = async () => {
+    if (!profile) return;
     setSaving(true);
     const today = toDayKey(new Date());
     const id = await createPlant(
       db,
       {
         nickname: nickname.trim() || profile.commonName,
-        speciesKey,
+        speciesKey: profile.key,
         photoFile: stage.photo,
         plan: buildCarePlan(profile, light, drainage, careDays, today),
       },
@@ -95,36 +122,70 @@ export default function AddPlant() {
   };
 
   return (
-    <Screen title="Is this your plant?">
-      <Image
-        source={{ uri: photoUri(stage.photo) }}
-        style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.card }}
-        contentFit="cover"
-        accessibilityLabel="Your photo"
-      />
-      <Card tone="ai">
-        {chosenKey ? (
-          <AppText variant="caption" color="aiText">
-            You picked
-          </AppText>
-        ) : (
-          <AppText variant="caption" color="aiText">
-            Best match {matchIndex + 1} of {stage.matches.length} · {Math.round(match.confidence * 100)}% sure
-          </AppText>
-        )}
-        <AppText variant="title" color="aiText">
-          {profile.commonName}
+    <Screen title={stage.matches.length > 0 ? 'Is it one of these?' : 'Which plant is it?'}>
+      <PhotoView name={stage.photo} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.card }} label="Your photo" />
+
+      {stage.failed ? (
+        <AppText color="textSecondary">Plant recognition could not run. Pick your plant from the list below.</AppText>
+      ) : null}
+      {!identifier.real && stage.matches.length > 0 ? (
+        <AppText variant="caption" color="textSecondary">
+          Demo suggestions: real recognition runs in the web version.
         </AppText>
-        {profile.scientificName ? <AppText color="aiText">{profile.scientificName}</AppText> : null}
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingTop: space.xs }}>
-          {!chosenKey ? (
-            <Chip label="Show the next match" onPress={() => setMatchIndex((i) => (i + 1) % stage.matches.length)} />
-          ) : null}
-          <Chip label={showAll ? 'Hide list' : 'Choose from list'} onPress={() => setShowAll((v) => !v)} />
-        </View>
-        {showAll ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {allSpecies.map((s) => (
+      ) : null}
+      {unsure ? (
+        <AppText color="textSecondary">Not sure about this one. Pick the closest, or choose from the list.</AppText>
+      ) : null}
+
+      {stage.matches.map((m) => {
+        const p = getCareProfile(m.speciesKey);
+        const selected = chosenKey === m.speciesKey;
+        return (
+          <Pressable
+            key={m.speciesKey}
+            onPress={() => setChosenKey(m.speciesKey)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={`${p.commonName}, ${Math.round(m.confidence * 100)} percent match`}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.md,
+              padding: space.md,
+              borderRadius: radius.card,
+              backgroundColor: selected ? c.aiSoft : c.surface,
+              borderWidth: selected ? 2 : 1,
+              borderColor: selected ? c.ai : c.border,
+            }}>
+            <PlantImage plant={{ speciesKey: p.key, photoFile: null }} size={52} round />
+            <View style={{ flex: 1 }}>
+              <AppText variant="headline" color={selected ? 'aiText' : 'text'}>
+                {p.commonName}
+              </AppText>
+              {p.scientificName ? (
+                <AppText variant="caption" color="textSecondary">
+                  {p.scientificName}
+                </AppText>
+              ) : null}
+            </View>
+            <AppText variant="caption" color={selected ? 'aiText' : 'textSecondary'}>
+              {Math.round(m.confidence * 100)}%
+            </AppText>
+          </Pressable>
+        );
+      })}
+
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        <Chip
+          label={showAll ? 'Hide list' : stage.matches.length > 0 ? 'None of these? Choose from list' : 'Choose from list'}
+          onPress={() => setShowAll((v) => !v)}
+        />
+      </View>
+      {showAll ? (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {[...allSpecies]
+            .sort((a, b) => a.commonName.localeCompare(b.commonName))
+            .map((s) => (
               <Chip
                 key={s.key}
                 label={s.commonName}
@@ -135,47 +196,50 @@ export default function AddPlant() {
                 }}
               />
             ))}
-          </View>
-        ) : null}
-      </Card>
-
-      <Card>
-        <SectionTitle>Name</SectionTitle>
-        <TextInput
-          value={nickname}
-          onChangeText={setNickname}
-          placeholder={profile.commonName}
-          placeholderTextColor={c.textSecondary}
-          accessibilityLabel="Plant name"
-          returnKeyType="done"
-          style={[
-            typeScale.body,
-            { color: c.text, borderWidth: 1, borderColor: c.border, borderRadius: radius.small, padding: space.md, minHeight: 44 },
-          ]}
-        />
-      </Card>
-
-      <Card>
-        <SectionTitle>How much light does it get?</SectionTitle>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          {LIGHTS.map((o) => (
-            <Chip key={o.key} label={o.label} selected={light === o.key} onPress={() => setLight(o.key)} />
-          ))}
         </View>
-      </Card>
+      ) : null}
 
-      <Card>
-        <SectionTitle>Does the pot drain?</SectionTitle>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-          {DRAINAGE.map((o) => (
-            <Chip key={o.key} label={o.label} selected={drainage === o.key} onPress={() => setDrainage(o.key)} />
-          ))}
-        </View>
-      </Card>
+      {profile ? (
+        <>
+          <Card>
+            <SectionTitle>Name</SectionTitle>
+            <TextInput
+              value={nickname}
+              onChangeText={setNickname}
+              placeholder={profile.commonName}
+              placeholderTextColor={c.textSecondary}
+              accessibilityLabel="Plant name"
+              returnKeyType="done"
+              style={[
+                typeScale.body,
+                { color: c.text, borderWidth: 1, borderColor: c.border, borderRadius: radius.small, padding: space.md, minHeight: 44 },
+              ]}
+            />
+          </Card>
+
+          <Card>
+            <SectionTitle>How much light does it get?</SectionTitle>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {LIGHTS.map((o) => (
+                <Chip key={o.key} label={o.label} selected={light === o.key} onPress={() => setLight(o.key)} />
+              ))}
+            </View>
+          </Card>
+
+          <Card>
+            <SectionTitle>Does the pot drain?</SectionTitle>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {DRAINAGE.map((o) => (
+                <Chip key={o.key} label={o.label} selected={drainage === o.key} onPress={() => setDrainage(o.key)} />
+              ))}
+            </View>
+          </Card>
+        </>
+      ) : null}
 
       <View style={{ flexDirection: 'row', gap: space.md }}>
         <PrimaryButton label="Cancel" variant="secondary" onPress={() => leave(stage.photo)} />
-        <PrimaryButton label="Create care plan" onPress={create} disabled={saving} />
+        <PrimaryButton label="Create care plan" onPress={create} disabled={saving || !profile} />
       </View>
     </Screen>
   );

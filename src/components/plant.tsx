@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
+import { Image, type ImageStyle } from 'expo-image';
 import { Pressable, View } from 'react-native';
 
 import type { CareTask, Plant, PlantStatus } from '@/db/types';
 import { getCareProfile } from '@/services/care/careBook';
-import { photoUri } from '@/services/photos/photoStore';
+import { usePhotoUri } from '@/services/photos/usePhotoUri';
 import { radius, space, useColors, type Colors } from '@/theme';
 import { AppText } from './ui';
 
@@ -57,10 +57,11 @@ export function StatusPill({ status }: { status: PlantStatus }) {
 
 export function PlantImage({ plant, size, round = false }: { plant: Pick<Plant, 'photoFile' | 'speciesKey'>; size: number | '100%'; round?: boolean }) {
   const c = useColors();
+  const photo = usePhotoUri(plant.photoFile);
   return (
     <Image
-      source={plant.photoFile ? { uri: photoUri(plant.photoFile) } : (ILLUSTRATIONS[plant.speciesKey] ?? GENERIC)}
-      contentFit={plant.photoFile ? 'cover' : 'contain'}
+      source={photo ? { uri: photo } : (ILLUSTRATIONS[plant.speciesKey] ?? GENERIC)}
+      contentFit={photo ? 'cover' : 'contain'}
       accessibilityIgnoresInvertColors
       style={{
         width: size,
@@ -129,5 +130,20 @@ export function TaskRow({ task, plantName, onToggle }: { task: CareTask; plantNa
         </AppText>
       </View>
     </Pressable>
+  );
+}
+
+/** A stored photo by file name (resolves async on web). Shows a soft placeholder while loading. */
+export function PhotoView({ name, style, label }: { name: string; style: ImageStyle; label?: string }) {
+  const c = useColors();
+  const uri = usePhotoUri(name);
+  return (
+    <Image
+      source={uri ? { uri } : undefined}
+      style={[{ backgroundColor: c.brandSoft }, style]}
+      contentFit="cover"
+      accessibilityLabel={label}
+      accessibilityIgnoresInvertColors
+    />
   );
 }

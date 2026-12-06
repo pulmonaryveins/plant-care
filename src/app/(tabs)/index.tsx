@@ -56,7 +56,7 @@ export default function TodayScreen() {
             Vacation mode is on
           </AppText>
           <AppText color="brandText">
-            No reminders until {formatDay(settings.vacationUntil!)}. Tasks wait here for when you are back.
+            On until {formatDay(settings.vacationUntil!)}. Tasks wait here for when you are back.
           </AppText>
         </Card>
       ) : null}

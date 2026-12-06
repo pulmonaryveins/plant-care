@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 
+import { confirmAsync, showMessage } from '@/components/dialogs';
 import { AppText, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
 import { DIGEST_TIMES } from '@/config/app';
 import { getSettings } from '@/db/repo';
@@ -11,6 +12,7 @@ import type { CheckInCadence } from '@/db/types';
 import { exportBackup, pickBackup, restoreBackup } from '@/services/backup/backup';
 import { onVacation } from '@/services/care/overview';
 import { resnapWaterDates } from '@/services/care/tasks';
+import { openCalendarReminder, usesCalendarReminder } from '@/services/notifications/calendar';
 import { requestNotificationPermission } from '@/services/notifications/schedule';
 import { addDays, formatDay, toDayKey } from '@/services/scheduling/dates';
 import { afterChange, saveSetting, useAppStore } from '@/store/app';
@@ -53,7 +55,7 @@ export default function SettingsScreen() {
     try {
       await job();
     } catch (e) {
-      Alert.alert(failMessage, e instanceof Error ? e.message : String(e));
+      showMessage(failMessage, e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -64,36 +66,28 @@ export default function SettingsScreen() {
       const backup = await pickBackup(db);
       if (!backup) return;
       const plants = backup.tables.plants.length;
-      await new Promise<void>((resolve) =>
-        Alert.alert('Replace everything?', `The backup has ${plants} ${plants === 1 ? 'plant' : 'plants'}. Everything on this iPhone will be replaced.`, [
-          { text: 'Cancel', style: 'cancel', onPress: () => resolve() },
-          {
-            text: 'Replace',
-            style: 'destructive',
-            onPress: async () => {
-              await restoreBackup(db, backup);
-              useAppStore.getState().setSettings(await getSettings(db));
-              await afterChange(db);
-              resolve();
-            },
-          },
-        ]),
+      const ok = await confirmAsync(
+        'Replace everything?',
+        `The backup has ${plants} ${plants === 1 ? 'plant' : 'plants'}. Everything on this phone will be replaced.`,
+        'Replace',
       );
+      if (!ok) return;
+      await restoreBackup(db, backup);
+      useAppStore.getState().setSettings(await getSettings(db));
+      await afterChange(db);
     }, 'Could not import');
 
-  const startOver = () =>
-    Alert.alert('Start over?', 'This deletes all plants, photos and history from this iPhone. It cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete everything',
-        style: 'destructive',
-        onPress: async () => {
-          await wipeAllData(db);
-          useAppStore.getState().setSettings(await getSettings(db));
-          await afterChange(db);
-        },
-      },
-    ]);
+  const startOver = async () => {
+    const ok = await confirmAsync(
+      'Start over?',
+      'This deletes all plants, photos and history from this phone. It cannot be undone.',
+      'Delete everything',
+    );
+    if (!ok) return;
+    await wipeAllData(db);
+    useAppStore.getState().setSettings(await getSettings(db));
+    await afterChange(db);
+  };
 
   return (
     <Screen title="Settings">
@@ -102,7 +96,13 @@ export default function SettingsScreen() {
         <AppText color="textSecondary">Watering moves to these days when it is safe for the plant.</AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {WEEKDAYS.map((d, i) => (
-            <Chip key={d} label={d} accessibilityLabel={WEEKDAY_NAMES[i]} selected={s.careDays.includes(i)} onPress={() => toggleDay(i)} />
+            <Chip
+              key={d}
+              label={d}
+              accessibilityLabel={WEEKDAY_NAMES[i]}
+              selected={s.careDays.includes(i)}
+              onPress={() => toggleDay(i)}
+            />
           ))}
         </View>
       </Card>
@@ -112,36 +112,76 @@ export default function SettingsScreen() {
         <AppText color="textSecondary">For healthy plants. Plants that need attention are checked more often.</AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {CADENCES.map((o) => (
-            <Chip key={o.key} label={o.label} selected={s.checkInCadence === o.key} onPress={() => saveSetting(db, 'checkInCadence', o.key)} />
+            <Chip
+              key={o.key}
+              label={o.label}
+              selected={s.checkInCadence === o.key}
+              onPress={() => saveSetting(db, 'checkInCadence', o.key)}
+            />
           ))}
         </View>
       </Card>
 
       <Card>
         <SectionTitle>Daily reminder</SectionTitle>
-        <AppText color="textSecondary">
-          {s.notificationsAllowed ? 'One notification, only on days with tasks.' : 'Reminders are off.'}
-        </AppText>
-        {s.notificationsAllowed ? (
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {DIGEST_TIMES.map((t) => (
-              <Chip key={t} label={t} accessibilityLabel={`Remind me at ${t}`} selected={s.digestTime === t} onPress={() => saveSetting(db, 'digestTime', t)} />
-            ))}
-          </View>
-        ) : null}
-        <View style={{ flexDirection: 'row' }}>
-          <PrimaryButton
-            label={s.notificationsAllowed ? 'Turn off reminders' : 'Turn on reminders'}
-            variant={s.notificationsAllowed ? 'secondary' : 'brand'}
-            onPress={toggleReminders}
-          />
-        </View>
+        {usesCalendarReminder ? (
+          <>
+            <AppText color="textSecondary">
+              Pick a time, then add a daily &quot;Check your plants&quot; reminder to your Calendar. To change it later, delete
+              the old one in Calendar first.
+            </AppText>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {DIGEST_TIMES.map((t) => (
+                <Chip
+                  key={t}
+                  label={t}
+                  accessibilityLabel={`Remind me at ${t}`}
+                  selected={s.digestTime === t}
+                  onPress={() => saveSetting(db, 'digestTime', t)}
+                />
+              ))}
+            </View>
+            <View style={{ flexDirection: 'row' }}>
+              <PrimaryButton label="Add to Calendar" onPress={() => openCalendarReminder(s.digestTime)} />
+            </View>
+          </>
+        ) : (
+          <>
+            <AppText color="textSecondary">
+              {s.notificationsAllowed ? 'One notification, only on days with tasks.' : 'Reminders are off.'}
+            </AppText>
+            {s.notificationsAllowed ? (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+                {DIGEST_TIMES.map((t) => (
+                  <Chip
+                    key={t}
+                    label={t}
+                    accessibilityLabel={`Remind me at ${t}`}
+                    selected={s.digestTime === t}
+                    onPress={() => saveSetting(db, 'digestTime', t)}
+                  />
+                ))}
+              </View>
+            ) : null}
+            <View style={{ flexDirection: 'row' }}>
+              <PrimaryButton
+                label={s.notificationsAllowed ? 'Turn off reminders' : 'Turn on reminders'}
+                variant={s.notificationsAllowed ? 'secondary' : 'brand'}
+                onPress={toggleReminders}
+              />
+            </View>
+          </>
+        )}
       </Card>
 
       <Card>
         <SectionTitle>Vacation mode</SectionTitle>
         <AppText color="textSecondary">
-          {vacation ? `On until ${formatDay(s.vacationUntil!)}. No reminders until then.` : 'Away for a while? Pause reminders.'}
+          {vacation
+            ? `On until ${formatDay(s.vacationUntil!)}.${usesCalendarReminder ? '' : ' No reminders until then.'}`
+            : usesCalendarReminder
+              ? 'Away for a while? Tasks wait for you instead of piling up as overdue.'
+              : 'Away for a while? Pause reminders.'}
         </AppText>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {vacation ? (
@@ -166,20 +206,32 @@ export default function SettingsScreen() {
             Stored only on this iPhone
           </AppText>
         </View>
-        <AppText color="brandText">No account, no cloud. Your plants and photos never leave this device unless you export a backup.</AppText>
+        <AppText color="brandText">
+          No account, no cloud. Your plants and photos never leave this device unless you export a backup.
+        </AppText>
       </Card>
 
       <Card>
         <SectionTitle>Backup</SectionTitle>
-        <AppText color="textSecondary">Save a backup file to Files or iCloud Drive yourself, and restore it on a new iPhone.</AppText>
+        <AppText color="textSecondary">Save a backup file to Files or iCloud Drive, and restore it on a new phone.</AppText>
         <View style={{ flexDirection: 'row', gap: space.md }}>
-          <PrimaryButton label="Export" variant="secondary" disabled={busy} onPress={() => run(() => exportBackup(db), 'Could not export')} />
+          <PrimaryButton
+            label="Export"
+            variant="secondary"
+            disabled={busy}
+            onPress={() => run(() => exportBackup(db), 'Could not export')}
+          />
           <PrimaryButton label="Import" variant="secondary" disabled={busy} onPress={importBackup} />
         </View>
       </Card>
 
       <View style={{ flexDirection: 'row' }}>
-        <PrimaryButton label="Start over" variant="secondary" onPress={startOver} accessibilityHint="Deletes all data after asking" />
+        <PrimaryButton
+          label="Start over"
+          variant="secondary"
+          onPress={startOver}
+          accessibilityHint="Deletes all data after asking"
+        />
       </View>
     </Screen>
   );

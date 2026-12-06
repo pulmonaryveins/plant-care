@@ -5,25 +5,27 @@
 
 ## 1. What we are building
 
-An **iPhone app that keeps houseplants alive for people who are lazy and know little about plants.**
+A **web app (installable PWA, used mainly on iPhone via Safari → Add to Home Screen) that keeps houseplants alive for people who are lazy and know little about plants.**
 The original user wants to look after an orchid but has killed most plants from lack of knowledge.
 The app covers **all common houseplants**, not only orchids.
 
 Core promise: **"Take a photo, get one simple task a day."**
 
 Three non‑negotiables:
-1. **All user data stays on the device.** No accounts, no backend, no analytics, no network calls at runtime. Photos never leave the phone. (EAS is only used to *build* the app, never to store user data.)
+1. **All user data stays on the device.** No accounts, no backend, no analytics. Photos never leave the phone. The only network traffic is static files: the app itself (Vercel), the recognition model (Hugging Face CDN) and its runtime, all cached after first use. Never send user data anywhere.
 2. **AI runs on-device.** Plant identification, photo health checks and the chat assistant all run locally.
-3. **Minimum effort for the user.** One daily notification, one tap to mark tasks done, the app does the thinking.
+3. **Minimum effort for the user.** One daily reminder, one tap to mark tasks done, the app does the thinking.
 
 A clickable prototype of every screen exists (Claude Design canvas). Match its flows and feel; this file describes them in text.
 
 ## 2. Development environment (important)
 
 - Development happens on **Windows 11**. There is **no Mac**: Xcode, `xcodebuild` and the iOS Simulator are not available locally.
-- Day-to-day testing: `npx expo start` → open in **Expo Go** on the developer's iPhone (same Wi-Fi, or `npx expo start --tunnel`).
-- **Free accounts only** (decided 2026-12-06): no paid Apple Developer Program, so no EAS device builds and no TestFlight. Everything must run inside **Expo Go**. Do not add native modules that Expo Go lacks.
-- The developer must be signed in to the same Expo account in Expo Go and the CLI (`npx expo login`).
+- **Free accounts only** (decided 2026-12-06): no paid Apple Developer Program. So the app ships as a **web app on Vercel** (decided 2026-12-06), shared by link; users add it to their Home Screen.
+- Web is the primary target. The same code still runs in **Expo Go** for quick native checks; platform-specific code uses `.web.ts` files or `Platform.OS`.
+- Day-to-day web testing: `npx expo start --web`, or `npx expo export --platform web` and serve `dist/` with the COOP/COEP headers from `vercel.json`. On the iPhone, open the Vercel URL in Safari.
+- SQLite on web needs cross-origin isolation: `Cross-Origin-Embedder-Policy: require-corp` (not `credentialless`, which Safari lacks) + `Cross-Origin-Opener-Policy: same-origin`, set in `metro.config.js` (dev) and `vercel.json` (prod). Any cross-origin resource must be CORS-enabled.
+- On web only one tab can hold the database; `src/app/_layout.tsx` retries opening and then asks the user to close other tabs.
 - Claude Code cannot see the phone. At the end of each step, give the developer a short **"check on your iPhone"** list.
 - Expo SDK is **58**. Expo APIs change every SDK: check the versioned docs (`https://docs.expo.dev/versions/v58.0.0/`) or the package's `.d.ts` files instead of trusting memory.
 - Install packages with `npx expo install <pkg>` (picks SDK-compatible versions), never plain `npm install <pkg>`.
@@ -42,18 +44,19 @@ Fix every error and warning you introduce before moving on.
 | Area | Choice |
 |---|---|
 | Framework | **Expo** (React Native) with **TypeScript** (strict). Use the SDK version that the App Store version of Expo Go supports. |
-| Navigation | **Expo Router** (file-based), native bottom tabs (`expo-router/native-tabs`) |
+| Navigation | **Expo Router** (file-based), JS bottom tabs (`Tabs`) |
 | State | React hooks + **Zustand** for app state; data lives in SQLite |
-| Persistence | **expo-sqlite** with a small typed repository layer and versioned migrations (`PRAGMA user_version`) |
-| Photos | **expo-camera** (guided capture), **expo-image-picker** fallback, **expo-file-system** (files in the app's document directory; DB stores file names only), **expo-image** for display (also renders the SVG illustrations) |
-| Notifications | **expo-notifications**, local scheduled notifications only |
+| Persistence | **expo-sqlite** (WebAssembly + OPFS on web) with a small typed repository layer and versioned migrations (`PRAGMA user_version`) |
+| Photos | Web: **expo-image-picker** (opens the iPhone camera), stored shrunk to 1280 px in **IndexedDB** (`photoStore.web.ts`). Native: **expo-camera** + **expo-file-system**. DB stores file names only. **expo-image** for display. |
+| Reminders | Web: a repeating Calendar event (static `.ics` files in `public/reminders/`, one per `DIGEST_TIMES`). Native: **expo-notifications** local digest. |
 | Backup | Export/import one `.plantbackup` JSON file (photos embedded as base64) via **expo-sharing** + **expo-document-picker**. Not a zip, to avoid an extra package. |
 | Care knowledge | Bundled `careBook.json` + a TypeScript rules engine |
-| Plant ID & symptoms (Phase 4) | On-device image models via **react-native-fast-tflite** (TensorFlow Lite / LiteRT), trained separately in Google Colab. Requires an EAS development build. |
-| Chat assistant (Phase 5) | Rule-based assistant first; then Apple **Foundation Models** through Expo's **expo-ai** package (check its current docs before using). Requires an EAS development build. |
+| Plant ID | Zero-shot **CLIP** (`Xenova/clip-vit-base-patch32`, q8) via **@huggingface/transformers** in a module Web Worker (`public/plant-id/worker.js`). Text embeddings per species are precomputed (`npm run plant-embeddings` → `public/plant-id/embeddings.json`). The runtime is copied into `public/plant-id/vendor/` on install (not committed). Tested: ~8/14 right first, ~13/14 in top 3. |
+| Symptoms | Still a mock (results are labelled as a preview). Options: question-based check, or a trained model. |
+| Chat assistant | Skipped for now. |
 | Tests | **jest-expo** + **@testing-library/react-native** |
 
-Allowed packages are the ones above plus their required peers. **Ask before adding anything else.** During Phases 1–3 only use packages that run inside **Expo Go**; check before installing.
+Allowed packages are the ones above plus their required peers. **Ask before adding anything else.**
 
 ## 4. Folder structure
 
@@ -83,6 +86,9 @@ src/
   store/                       Zustand stores
   data/                        careBook.json, sampleData.json
 assets/plants/                 plant illustrations (SVG)
+public/                        served as-is: index.html template (PWA tags), manifest, icons, reminders/*.ics, plant-id/ (worker, embeddings)
+scripts/                       build-plant-embeddings.mjs, copy-plant-id-runtime.mjs
+vercel.json                    build, headers (COOP/COEP), SPA rewrite
 co-located *.test.ts           unit tests (never inside src/app/)
 ```
 
@@ -98,7 +104,7 @@ co-located *.test.ts           unit tests (never inside src/app/)
 
 Dates: day-level fields (`next_water_date`, `due_date`, `vacation_until`) are local day keys `YYYY-MM-DD`; event times (`added_at`, check-in/log `date`, `done_at`) are local timestamps `YYYY-MM-DDTHH:mm:ss` (no zone, from `toLocalStamp`), so the first 10 characters are the local day key.
 
-`careBook.json` entry per species: key, commonName, scientificName, category (`tropical|succulent|herb|fern|flowering|orchid`), waterIntervalDays, waterText, lightText, petSafety (`safe|mild|toxic`), petText, notes. Start with: orchid (Phalaenopsis), basil, pothos, snake plant, monstera, aloe vera, peace lily, Boston fern; room for 30–50 later. Category defaults cover unknown species.
+`careBook.json` entry per species: key, commonName, scientificName, category (`tropical|succulent|herb|fern|flowering|orchid`), waterIntervalDays, waterText, lightText, petSafety (`safe|mild|toxic`), petText, notes. Plus `looksLike` (short visual description used for recognition). 24 species now. **After adding or editing species, run `npm run plant-embeddings`** (a test fails otherwise). Category defaults cover unknown species.
 
 ## 6. Screens and flows (match the prototype)
 
@@ -127,27 +133,27 @@ Bottom tabs: **Today · Garden · Check-in · Ask · Settings**. Today is the de
 ## 8. AI layer (interfaces first, real models later)
 
 ```ts
-interface PlantIdentifier { identify(photoUri: string): Promise<SpeciesMatch[]> }            // ranked, with confidence
-interface HealthAnalyzer  { analyze(plantUri: string, rootUri?: string): Promise<SymptomTag[]> }
+interface PlantIdentifier { identify(photo: string): Promise<SpeciesMatch[]>; prepare(onProgress?): Promise<void>; real: boolean } // photo = stored file name
+interface HealthAnalyzer  { analyze(plantPhoto: string, rootPhoto?: string): Promise<SymptomTag[]> }
 interface CareAssistant   { reply(message: string, ctx: AssistantContext): Promise<AssistantReply> }
 ```
-- Phases 1–3: **mock implementations** with deterministic results (like the prototype), selected in one provider file.
-- Phase 4: `TfliteIdentifier` and `TfliteHealthAnalyzer` (react-native-fast-tflite). Model training (Colab notebook) is a separate task; until models exist, keep the mocks.
-- Phase 5: `RulesAssistant` (keyword rules, as in the prototype), then `FoundationModelsAssistant` via expo-ai with tools (`getPlants`, `getTasksToday`, `getPlantDetail`, `getCareBookEntry`). Check availability at runtime and fall back to `RulesAssistant` on unsupported devices. Keep prompts short (small context window).
-- The app must work fully when the real models are unavailable (Expo Go, older iPhones).
+- `src/services/ai/identifier.web.ts` (CLIP worker) vs `identifier.ts` (mock, Expo Go). Mocks live in `mock.ts`.
+- Add-plant shows the top 3 matches + "choose from list"; below 30% it says it is unsure.
+- Better accuracy later: train a houseplant classifier (Colab, transfer learning, TF.js) and swap it in behind the same interface.
+- The app must work fully when recognition fails or is still downloading (fall back to the list).
 
 ## 9. Design tokens (from the prototype)
 
 Colors (light): background `#F6F7F2`, surface `#FFFFFF`, border `#E4E7DD`, text `#1C2A1E`, secondary text `#5E6858`, brand green `#2F7D4A` (soft `#E3F1E6`, dark text `#24603A`), AI purple `#5145B8` (soft `#ECEAFB`, text `#4B3FB0`), watch amber text `#7D5209` on `#FBF0DC`, attention red text `#9E3522` on `#FBE6E1`. Provide dark variants via `useColorScheme`.
 Type: system font; large title 30 bold, title 20–24 semibold, headline 16 semibold, body 15, caption 12–13; respect the user's font scaling.
 Shapes: card radius 14–16, chips fully rounded, buttons 52pt tall, touch targets ≥ 44pt. Use safe-area insets.
-Plant illustrations are SVGs in `assets/plants/` (render with expo-image). Icons: `@expo/vector-icons` outline set (Ionicons `*-outline`); the native tab bar uses SF Symbols. No emoji in the UI.
+Plant illustrations are SVGs in `assets/plants/` (render with expo-image). Icons: `@expo/vector-icons` (Ionicons). App icons: `public/icon-*.png`, `public/apple-touch-icon.png`. No emoji in the UI.
 
 ## 10. Rules for Claude Code
 
-- Work **one phase at a time**; stop at the end of each phase with a summary and a "check on your iPhone" list.
+- Work in small steps; stop at the end of each with a summary and a "check on your iPhone" list.
 - Run the checks in §2 after each meaningful change.
-- No network code, analytics, accounts or remote config.
+- No network code that sends user data, no analytics, accounts or remote config.
 - Accessibility: every control has an `accessibilityLabel`/role; status is never shown by color alone.
 - Keep screens thin; logic lives in `src/services` with unit tests.
 - Commit after each completed step with a clear message.
@@ -162,4 +168,4 @@ Plant illustrations are SVGs in `assets/plants/` (render with expo-image). Icons
 - **Phase 5 – Ask**: *skipped for now* at the developer's request. The Ask tab is a placeholder.
 - **Phase 6 – Polish**: backup export/import, dark mode pass, accessibility audit done. Still open: app icon and splash art. TestFlight needs a paid account.
 
-Status (2026-12-06): Phases 1–3 and the Expo Go parts of Phase 6 are implemented.
+Status (2026-12-06): Phases 1–3 and 6 done; moved to web (PWA on Vercel) with real plant recognition via CLIP. Open: deploy, test on iPhone Safari, real health check.

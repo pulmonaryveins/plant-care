@@ -1,18 +1,17 @@
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 
 import { GuidedCamera } from '@/components/GuidedCamera';
-import { StatusPill } from '@/components/plant';
+import { PhotoView, StatusPill } from '@/components/plant';
 import { AppText, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
 import { getPlant } from '@/db/repo';
 import { healthAnalyzer } from '@/services/ai';
 import { getCareProfile } from '@/services/care/careBook';
 import { healthContext, saveCheckIn } from '@/services/care/plants';
 import { adjustConfidence, evaluateHealth, type HealthResult } from '@/services/care/rulesEngine';
-import { deletePhoto, photoUri, savePhoto } from '@/services/photos/photoStore';
+import { deletePhoto, savePhoto } from '@/services/photos/photoStore';
 import { toDayKey } from '@/services/scheduling/dates';
 import { afterChange } from '@/store/app';
 import { radius, space, useColors } from '@/theme';
@@ -42,7 +41,7 @@ export default function CheckInFlow() {
     const plant = await getPlant(db, plantId);
     if (!plant) return router.back();
     const [tags] = await Promise.all([
-      healthAnalyzer.analyze(photoUri(photos.plant), photos.root ? photoUri(photos.root) : undefined),
+      healthAnalyzer.analyze(photos.plant, photos.root ?? undefined),
       new Promise((r) => setTimeout(r, 1500)),
     ]);
     const ctx = await healthContext(db, plant, toDayKey(new Date()));
@@ -85,12 +84,11 @@ export default function CheckInFlow() {
     <Screen title={nickname} subtitle="Check-in result">
       <View style={{ flexDirection: 'row', gap: space.sm }}>
         {[photos.plant, photos.root].filter((p): p is string => !!p).map((p, i) => (
-          <Image
+          <PhotoView
             key={p}
-            source={{ uri: photoUri(p) }}
+            name={p}
             style={{ flex: 1, aspectRatio: 1, borderRadius: radius.card }}
-            contentFit="cover"
-            accessibilityLabel={i === 0 ? 'Plant photo' : 'Roots or soil photo'}
+            label={i === 0 ? 'Plant photo' : 'Roots or soil photo'}
           />
         ))}
       </View>
@@ -106,6 +104,10 @@ export default function CheckInFlow() {
           {result.title}
         </AppText>
         <AppText color="aiText">{result.body}</AppText>
+        {/* ponytail: remove once the health check analyses the photo for real. */}
+        <AppText variant="caption" color="aiText" style={{ fontStyle: 'italic' }}>
+          Preview: the photo health check is simulated for now. Treat this as a nudge to look closely, not a diagnosis.
+        </AppText>
       </Card>
 
       {result.followUp ? (

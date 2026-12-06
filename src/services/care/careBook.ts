@@ -12,6 +12,8 @@ export interface CareProfile {
   petSafety: PetSafety;
   petText: string;
   notes: string | null;
+  /** Short visual description, used to recognise the plant in photos. */
+  looksLike?: string;
 }
 
 const species = data.species as CareProfile[];

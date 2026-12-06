@@ -41,3 +41,6 @@ example
 # generated native folders
 /ios
 /android
+
+# plant recognition runtime, copied from node_modules on install
+public/plant-id/vendor/

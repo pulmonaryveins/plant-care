@@ -2,9 +2,10 @@ import * as DocumentPicker from 'expo-document-picker';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { Platform } from 'react-native';
 
 import { APP_NAME } from '@/config/app';
-import { deleteAllPhotos, photoFile, writePhotoBase64 } from '@/services/photos/photoStore';
+import { deleteAllPhotos, readPhotoBase64, writePhotoBase64 } from '@/services/photos/photoStore';
 import { toDayKey, toLocalStamp } from '@/services/scheduling/dates';
 
 // Parents before children, so foreign keys hold while inserting.
@@ -41,16 +42,38 @@ export async function exportBackup(db: SQLiteDatabase): Promise<void> {
   }
   const photos: Record<string, string> = {};
   for (const n of names) {
-    const f = photoFile(n);
-    if (f.exists) photos[n] = await f.base64();
+    const data = await readPhotoBase64(n);
+    if (data) photos[n] = data;
   }
 
   const backup: Backup = { app: APP_NAME, format: FORMAT, schemaVersion: version, exportedAt: toLocalStamp(new Date()), tables, photos };
-  const out = new File(Paths.cache, `${APP_NAME}-${toDayKey(new Date())}.plantbackup`);
+  const fileName = `${APP_NAME}-${toDayKey(new Date())}.plantbackup`;
+  const json = JSON.stringify(backup);
+  if (Platform.OS === 'web') return saveOnWeb(fileName, json);
+  const out = new File(Paths.cache, fileName);
   if (out.exists) out.delete();
   out.create();
-  await out.write(JSON.stringify(backup));
+  await out.write(json);
   await Sharing.shareAsync(out.uri, { mimeType: 'application/json', UTI: 'public.json', dialogTitle: 'Save your backup' });
+}
+
+/** iPhone Safari: share sheet ("Save to Files"); elsewhere a normal download. */
+async function saveOnWeb(fileName: string, json: string): Promise<void> {
+  const file = new globalThis.File([json], fileName, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'PlantCare backup' });
+      return;
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return; // user closed the share sheet
+    }
+  }
+  const url = URL.createObjectURL(file);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
 
 /** Checks the shape of an untrusted backup file. Throws a readable message if it is not usable. */
@@ -78,7 +101,9 @@ export async function pickBackup(db: SQLiteDatabase): Promise<Backup | null> {
   if (r.canceled) return null;
   let parsed: unknown;
   try {
-    parsed = JSON.parse(await new File(r.assets[0].uri).text());
+    const uri = r.assets[0].uri;
+    const text = Platform.OS === 'web' ? await (await fetch(uri)).text() : await new File(uri).text();
+    parsed = JSON.parse(text);
   } catch {
     throw new Error('This file is not a plant backup.');
   }
@@ -103,6 +128,6 @@ export async function restoreBackup(db: SQLiteDatabase, backup: Backup): Promise
       }
     }
   });
-  deleteAllPhotos();
+  await deleteAllPhotos();
   for (const [name, data] of Object.entries(backup.photos)) await writePhotoBase64(name, data);
 }

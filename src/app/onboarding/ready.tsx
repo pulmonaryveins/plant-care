@@ -7,6 +7,7 @@ import { PlantImage } from '@/components/plant';
 import { AppText, Card, PrimaryButton, Screen } from '@/components/ui';
 import { getPlant } from '@/db/repo';
 import { useDbQuery } from '@/db/useDbQuery';
+import { usesCalendarReminder } from '@/services/notifications/calendar';
 import { formatDay, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
 import { saveSetting, useAppStore } from '@/store/app';
 import { space, useColors } from '@/theme';
@@ -24,8 +25,18 @@ export default function Ready() {
   };
 
   const rows = [
-    plant && { icon: 'water-outline', text: `Water every ${plant.waterIntervalDays} days. First time ${relativeDayLabel(plant.nextWaterDate, today).toLowerCase()} (${formatDay(plant.nextWaterDate)}).` },
-    { icon: 'notifications-outline', text: settings.notificationsAllowed ? `One reminder at ${settings.digestTime} on days with tasks.` : 'Reminders are off. Turn them on any time in Settings.' },
+    plant && {
+      icon: 'water-outline',
+      text: `Water every ${plant.waterIntervalDays} days. First time ${relativeDayLabel(plant.nextWaterDate, today).toLowerCase()} (${formatDay(plant.nextWaterDate)}).`,
+    },
+    {
+      icon: 'notifications-outline',
+      text: usesCalendarReminder
+        ? `Daily reminder: add it to your Calendar from Settings if you skipped it.`
+        : settings.notificationsAllowed
+          ? `One reminder at ${settings.digestTime} on days with tasks.`
+          : 'Reminders are off. Turn them on any time in Settings.',
+    },
     plant && { icon: 'camera-outline', text: 'First photo check-in: today. It takes two photos.' },
   ].filter(Boolean) as { icon: 'water-outline' | 'notifications-outline' | 'camera-outline'; text: string }[];
 

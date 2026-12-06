@@ -1,0 +1,64 @@
+// Plant recognition, run entirely in the browser (module Web Worker).
+// Compares the photo's CLIP image embedding with precomputed embeddings of every care book species.
+// Photos never leave the device; only the model files are downloaded (once, then cached by the browser).
+import { AutoProcessor, CLIPVisionModelWithProjection, env, RawImage } from './vendor/transformers.min.js';
+
+const LOGIT_SCALE = 100; // CLIP's learned temperature
+
+env.allowLocalModels = false;
+env.backends.onnx.wasm.wasmPaths = {
+  mjs: new URL('./vendor/ort-wasm-simd-threaded.mjs', import.meta.url).href,
+  wasm: new URL('./vendor/ort-wasm-simd-threaded.wasm', import.meta.url).href,
+};
+env.backends.onnx.wasm.numThreads = Math.min(4, self.navigator.hardwareConcurrency || 1);
+
+let loading = null;
+
+function load() {
+  loading ??= (async () => {
+    // embeddings.json (scripts/build-plant-embeddings.mjs) names the model it was built with.
+    const embeddings = await fetch(new URL('./embeddings.json', import.meta.url)).then((r) => r.json());
+    const [processor, model] = await Promise.all([
+      AutoProcessor.from_pretrained(embeddings.model),
+      CLIPVisionModelWithProjection.from_pretrained(embeddings.model, {
+        dtype: 'q8',
+        device: 'wasm',
+        progress_callback: (p) => {
+          if (p.status === 'progress' && p.file?.endsWith('.onnx')) {
+            self.postMessage({ type: 'progress', loaded: p.loaded, total: p.total });
+          }
+        },
+      }),
+    ]);
+    return { processor, model, species: embeddings.species };
+  })();
+  loading.catch(() => {
+    loading = null; // allow a retry, e.g. after a network error
+  });
+  return loading;
+}
+
+self.onmessage = async ({ data }) => {
+  const { id, type, blob } = data;
+  try {
+    const { processor, model, species } = await load();
+    if (type === 'warmup') {
+      self.postMessage({ id, type: 'result', matches: [] });
+      return;
+    }
+    const image = await RawImage.fromBlob(blob);
+    const { image_embeds } = await model(await processor(image));
+    const v = Array.from(image_embeds.data);
+    const norm = Math.hypot(...v);
+    const logits = species.map((s) => (LOGIT_SCALE * s.e.reduce((sum, x, i) => sum + x * v[i], 0)) / norm);
+    const max = Math.max(...logits);
+    const exp = logits.map((l) => Math.exp(l - max));
+    const total = exp.reduce((a, b) => a + b, 0);
+    const matches = species
+      .map((s, i) => ({ speciesKey: s.key, confidence: exp[i] / total }))
+      .sort((a, b) => b.confidence - a.confidence);
+    self.postMessage({ id, type: 'result', matches });
+  } catch (e) {
+    self.postMessage({ id, type: 'error', message: String(e?.message ?? e) });
+  }
+};

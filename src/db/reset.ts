@@ -9,5 +9,5 @@ export async function wipeAllData(db: SQLiteDatabase): Promise<void> {
   await db.withTransactionAsync(async () => {
     for (const t of TABLES) await db.runAsync(`DELETE FROM ${t}`);
   });
-  deleteAllPhotos();
+  await deleteAllPhotos();
 }

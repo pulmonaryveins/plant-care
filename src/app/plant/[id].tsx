@@ -1,15 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { PlantImage, STATUS_META, StatusPill } from '@/components/plant';
+import { PhotoView, PlantImage, STATUS_META, StatusPill } from '@/components/plant';
 import { AppText, Card, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
 import { getSettings, latestCheckInDays, listCareLog, listCheckIns, listPlanSteps, listPlants } from '@/db/repo';
 import { useDbQuery } from '@/db/useDbQuery';
 import { getCareProfile } from '@/services/care/careBook';
 import { checkInDueDate } from '@/services/care/overview';
-import { photoUri } from '@/services/photos/photoStore';
 import { formatDay, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
 import { radius, space, useColors } from '@/theme';
 
@@ -126,11 +124,9 @@ export default function PlantDetailScreen() {
                 accessibilityLabel={`${formatDay(ci.date.slice(0, 10))}: ${m.label}. ${ci.title}`}
                 style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
                 {ci.plantPhotoFile ? (
-                  <Image
-                    source={{ uri: photoUri(ci.plantPhotoFile) }}
+                  <PhotoView
+                    name={ci.plantPhotoFile}
                     style={{ width: 56, height: 56, borderRadius: radius.small, borderWidth: 3, borderColor: c[m.fg] }}
-                    contentFit="cover"
-                    accessibilityIgnoresInvertColors
                   />
                 ) : (
                   <View style={{ width: 56, height: 56, borderRadius: radius.small, backgroundColor: c[m.bg], alignItems: 'center', justifyContent: 'center' }}>

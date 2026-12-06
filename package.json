@@ -44,7 +44,8 @@
     "eslint-config-expo": "~58.0.4",
     "jest": "^30.5.2",
     "jest-expo": "^58.0.16",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "@huggingface/transformers": "^4.3.2"
   },
   "scripts": {
     "start": "expo start",
@@ -53,10 +54,15 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "plant-embeddings": "node scripts/build-plant-embeddings.mjs",
+    "postinstall": "node scripts/copy-plant-id-runtime.mjs"
   },
   "private": true,
   "jest": {
     "preset": "jest-expo"
+  },
+  "allowScripts": {
+    "onnxruntime-node@1.30.0": true
   }
 }

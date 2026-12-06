@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, useColorScheme, View } from 'react-native';
+import { AppState, Platform, useColorScheme, View } from 'react-native';
 
 import { AppText, PrimaryButton } from '@/components/ui';
 import { DB_NAME } from '@/config/app';
@@ -85,6 +85,8 @@ function AppStack() {
       await afterChange(db);
     };
     refresh().finally(() => setReady(true));
+    // Web: ask the browser not to evict our database and photos under storage pressure.
+    if (Platform.OS === 'web') void navigator.storage?.persist?.();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh());
     return () => sub.remove();
   }, [db]);

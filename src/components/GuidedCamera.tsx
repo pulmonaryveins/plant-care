@@ -2,11 +2,11 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as ImagePicker from 'expo-image-picker';
 import { useRef, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radius, space, useColors } from '@/theme';
-import { AppText, PrimaryButton } from './ui';
+import { AppText, PrimaryButton, Screen } from './ui';
 
 export interface Shot {
   title: string;
@@ -55,6 +55,49 @@ export function GuidedCamera({
   };
 
   const granted = permission?.granted ?? false;
+
+  if (Platform.OS === 'web') {
+    // Web: Safari's own camera (file input with capture) is more reliable than a live preview.
+    const shoot = async () => {
+      const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
+      if (!r.canceled) next(r.assets[0].uri);
+    };
+    return (
+      <Screen>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <Pressable onPress={onCancel} accessibilityRole="button" accessibilityLabel="Cancel" hitSlop={12} style={{ padding: 4 }}>
+            <Ionicons name="close" size={28} color={c.text} />
+          </Pressable>
+          <View style={{ flexDirection: 'row', gap: 6 }} accessible accessibilityLabel={`Photo ${uris.length + 1} of ${shots.length}`}>
+            {shots.map((s, i) => (
+              <View key={s.title} style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: i <= uris.length ? c.brand : c.border }} />
+            ))}
+          </View>
+          <View style={{ width: 36 }} />
+        </View>
+        <View style={{ alignItems: 'center', paddingVertical: space.xl }}>
+          <View style={{ width: 120, height: 120, borderRadius: 60, backgroundColor: c.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="camera-outline" size={56} color={c.brandText} />
+          </View>
+        </View>
+        {shot ? (
+          <View style={{ gap: space.xs }}>
+            <AppText variant="title" accessibilityRole="header">
+              {shot.title}
+            </AppText>
+            <AppText color="textSecondary">{shot.hint}</AppText>
+          </View>
+        ) : null}
+        <View style={{ flexDirection: 'row' }}>
+          <PrimaryButton label="Take photo" onPress={shoot} />
+        </View>
+        <View style={{ flexDirection: 'row', gap: space.md }}>
+          <PrimaryButton label="Choose from photos" variant="secondary" onPress={pick} />
+          {shot?.optional ? <PrimaryButton label="Skip" variant="secondary" onPress={() => next(null)} /> : null}
+        </View>
+      </Screen>
+    );
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: '#000' }}>
