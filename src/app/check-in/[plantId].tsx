@@ -7,7 +7,8 @@ import { GuidedCamera } from '@/components/GuidedCamera';
 import { PhotoView, StatusPill } from '@/components/plant';
 import { AppText, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
 import { getPlant } from '@/db/repo';
-import { healthAnalyzer } from '@/services/ai';
+import type { Plant } from '@/db/types';
+import { healthAnalyzer, identifier } from '@/services/ai';
 import { getCareProfile } from '@/services/care/careBook';
 import { healthContext, saveCheckIn } from '@/services/care/plants';
 import { adjustConfidence, evaluateHealth, type HealthResult } from '@/services/care/rulesEngine';
@@ -20,6 +21,7 @@ type Photos = { plant: string; root: string | null };
 type Stage =
   | { kind: 'camera' }
   | { kind: 'analyzing' }
+  | { kind: 'notPlant'; photos: Photos; plant: Plant }
   | { kind: 'result'; photos: Photos; result: HealthResult; nickname: string };
 
 const SHOTS = [
@@ -40,6 +42,19 @@ export default function CheckInFlow() {
     const photos = { plant: await savePhoto(plantUri!), root: rootUri ? await savePhoto(rootUri) : null };
     const plant = await getPlant(db, plantId);
     if (!plant) return router.back();
+    // Real recognition available (web): refuse photos that aren't plants at all.
+    if (identifier.real) {
+      const check = await identifier.identify(photos.plant).catch(() => null);
+      if (check && !check.isPlant) {
+        setStage({ kind: 'notPlant', photos, plant });
+        return;
+      }
+    }
+    await runCheck(photos, plant);
+  };
+
+  const runCheck = async (photos: Photos, plant: Plant) => {
+    setStage({ kind: 'analyzing' });
     const [tags] = await Promise.all([
       healthAnalyzer.analyze(photos.plant, photos.root ?? undefined),
       new Promise((r) => setTimeout(r, 1500)),
@@ -64,6 +79,27 @@ export default function CheckInFlow() {
     );
   }
 
+  const retake = (p: Photos) => {
+    void deletePhoto(p.plant);
+    void deletePhoto(p.root);
+    setStage({ kind: 'camera' });
+  };
+
+  if (stage.kind === 'notPlant') {
+    return (
+      <Screen title="That doesn't look like a plant">
+        <PhotoView name={stage.photos.plant} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.card }} label="Your photo" />
+        <AppText color="textSecondary">Take the first photo again with the whole plant and its pot in the frame, in good light.</AppText>
+        <View style={{ flexDirection: 'row' }}>
+          <PrimaryButton label="Retake photos" onPress={() => retake(stage.photos)} />
+        </View>
+        <View style={{ flexDirection: 'row' }}>
+          <PrimaryButton label="Check it anyway" variant="secondary" onPress={() => runCheck(stage.photos, stage.plant)} />
+        </View>
+      </Screen>
+    );
+  }
+
   const { photos, result, nickname } = stage;
   const confidence = answer ? adjustConfidence(result.confidence, answer.delta) : result.confidence;
 
@@ -74,11 +110,6 @@ export default function CheckInFlow() {
     router.back();
   };
 
-  const retake = () => {
-    deletePhoto(photos.plant);
-    deletePhoto(photos.root);
-    setStage({ kind: 'camera' });
-  };
 
   return (
     <Screen title={nickname} subtitle="Check-in result">
@@ -145,7 +176,7 @@ export default function CheckInFlow() {
           </View>
         ) : null}
         <View style={{ flexDirection: 'row', gap: space.md }}>
-          <PrimaryButton label="Retake photos" variant="secondary" onPress={retake} disabled={saving} />
+          <PrimaryButton label="Retake photos" variant="secondary" onPress={() => retake(photos)} disabled={saving} />
           <PrimaryButton
             label="Done"
             variant={result.steps.length > 0 ? 'secondary' : 'brand'}

@@ -74,8 +74,8 @@ describe('buildCarePlan', () => {
 
 describe('mock AI is deterministic', () => {
   test('same photo, same answer; ranked distinct matches', async () => {
-    const a = await mockIdentifier.identify('file:///x/1.jpg');
-    expect(await mockIdentifier.identify('file:///x/1.jpg')).toEqual(a);
+    const { matches: a } = await mockIdentifier.identify('file:///x/1.jpg');
+    expect((await mockIdentifier.identify('file:///x/1.jpg')).matches).toEqual(a);
     expect(new Set(a.map((m) => m.speciesKey)).size).toBe(3);
     expect(a[0].confidence).toBeGreaterThan(a[1].confidence);
     expect(await mockHealthAnalyzer.analyze('a', 'b')).toEqual(await mockHealthAnalyzer.analyze('a', 'b'));

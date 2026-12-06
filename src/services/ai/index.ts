@@ -19,10 +19,18 @@ export interface SymptomTag {
   confidence: number;
 }
 
+export interface IdentifyResult {
+  /** False when the photo doesn't look like a plant at all (person, room, food, screen…). */
+  isPlant: boolean;
+  /** 0–1: how plant-like the photo is. */
+  plantScore: number;
+  /** Ranked best first. */
+  matches: SpeciesMatch[];
+}
+
 /** Photos are passed by stored file name (see services/photos/photoStore). */
 export interface PlantIdentifier {
-  /** Ranked best first. */
-  identify(photo: string): Promise<SpeciesMatch[]>;
+  identify(photo: string): Promise<IdentifyResult>;
   /** Loads the model ahead of time (first run downloads it). Reports download progress 0–1. */
   prepare(onProgress?: (fraction: number) => void): Promise<void>;
   /** False for the deterministic mock, so the UI can say so. */

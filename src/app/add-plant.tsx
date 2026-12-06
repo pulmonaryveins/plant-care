@@ -17,6 +17,7 @@ import { radius, space, type as typeScale, useColors } from '@/theme';
 type Stage =
   | { kind: 'camera' }
   | { kind: 'identifying' }
+  | { kind: 'notPlant'; photo: string }
   | { kind: 'confirm'; photo: string; matches: SpeciesMatch[]; failed: boolean };
 
 /** Below this the best guess is shown as unsure. */
@@ -70,7 +71,12 @@ export default function AddPlant() {
           setStage({ kind: 'identifying' });
           const photo = await savePhoto(uri!);
           try {
-            const matches = (await identifier.identify(photo)).slice(0, 3);
+            const result = await identifier.identify(photo);
+            if (!result.isPlant) {
+              setStage({ kind: 'notPlant', photo });
+              return;
+            }
+            const matches = result.matches.slice(0, 3);
             setChosenKey(matches[0]?.speciesKey ?? null);
             setShowAll(matches.length === 0);
             setStage({ kind: 'confirm', photo, matches, failed: false });
@@ -95,6 +101,36 @@ export default function AddPlant() {
             : 'Running on your iPhone. Your photo stays here.'}
         </AppText>
       </View>
+    );
+  }
+
+  if (stage.kind === 'notPlant') {
+    return (
+      <Screen title="That doesn't look like a plant">
+        <PhotoView name={stage.photo} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.card }} label="Your photo" />
+        <AppText color="textSecondary">
+          Try again with the whole plant and its pot in the frame, in good light. If it really is a plant, pick it from the list.
+        </AppText>
+        <View style={{ flexDirection: 'row' }}>
+          <PrimaryButton
+            label="Retake photo"
+            onPress={() => {
+              void deletePhoto(stage.photo);
+              setStage({ kind: 'camera' });
+            }}
+          />
+        </View>
+        <View style={{ flexDirection: 'row' }}>
+          <PrimaryButton
+            label="It is a plant: choose from list"
+            variant="secondary"
+            onPress={() => {
+              setShowAll(true);
+              setStage({ kind: 'confirm', photo: stage.photo, matches: [], failed: false });
+            }}
+          />
+        </View>
+      </Screen>
     );
   }
 

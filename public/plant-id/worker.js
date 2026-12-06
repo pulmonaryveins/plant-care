@@ -4,6 +4,8 @@
 import { AutoProcessor, CLIPVisionModelWithProjection, env, RawImage } from './vendor/transformers.min.js';
 
 const LOGIT_SCALE = 100; // CLIP's learned temperature
+// Share of the "plant" prompts in the plant-vs-everyday comparison. Plants scored 64–97%, other photos 0–10%.
+const PLANT_THRESHOLD = 0.35;
 
 env.allowLocalModels = false;
 env.backends.onnx.wasm.wasmPaths = {
@@ -13,6 +15,13 @@ env.backends.onnx.wasm.wasmPaths = {
 env.backends.onnx.wasm.numThreads = Math.min(4, self.navigator.hardwareConcurrency || 1);
 
 let loading = null;
+
+function softmax(logits) {
+  const max = Math.max(...logits);
+  const exp = logits.map((l) => Math.exp(l - max));
+  const total = exp.reduce((a, b) => a + b, 0);
+  return exp.map((e) => e / total);
+}
 
 function load() {
   loading ??= (async () => {
@@ -30,7 +39,7 @@ function load() {
         },
       }),
     ]);
-    return { processor, model, species: embeddings.species };
+    return { processor, model, species: embeddings.species, gate: embeddings.gate };
   })();
   loading.catch(() => {
     loading = null; // allow a retry, e.g. after a network error
@@ -41,23 +50,23 @@ function load() {
 self.onmessage = async ({ data }) => {
   const { id, type, blob } = data;
   try {
-    const { processor, model, species } = await load();
+    const { processor, model, species, gate } = await load();
     if (type === 'warmup') {
-      self.postMessage({ id, type: 'result', matches: [] });
+      self.postMessage({ id, type: 'result', result: null });
       return;
     }
     const image = await RawImage.fromBlob(blob);
     const { image_embeds } = await model(await processor(image));
     const v = Array.from(image_embeds.data);
     const norm = Math.hypot(...v);
-    const logits = species.map((s) => (LOGIT_SCALE * s.e.reduce((sum, x, i) => sum + x * v[i], 0)) / norm);
-    const max = Math.max(...logits);
-    const exp = logits.map((l) => Math.exp(l - max));
-    const total = exp.reduce((a, b) => a + b, 0);
-    const matches = species
-      .map((s, i) => ({ speciesKey: s.key, confidence: exp[i] / total }))
-      .sort((a, b) => b.confidence - a.confidence);
-    self.postMessage({ id, type: 'result', matches });
+    const probs = (vectors) => softmax(vectors.map((e) => (LOGIT_SCALE * e.reduce((sum, x, i) => sum + x * v[i], 0)) / norm));
+
+    const g = probs([...gate.plant, ...gate.notPlant]);
+    const plantScore = g.slice(0, gate.plant.length).reduce((a, b) => a + b, 0);
+
+    const p = probs(species.map((s) => s.e));
+    const matches = species.map((s, i) => ({ speciesKey: s.key, confidence: p[i] })).sort((a, b) => b.confidence - a.confidence);
+    self.postMessage({ id, type: 'result', result: { isPlant: plantScore >= PLANT_THRESHOLD, plantScore, matches } });
   } catch (e) {
     self.postMessage({ id, type: 'error', message: String(e?.message ?? e) });
   }

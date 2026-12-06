@@ -16,11 +16,12 @@ export const mockIdentifier: PlantIdentifier = {
     const h = hash(photo);
     const n = allSpecies.length;
     const top = 0.78 + (h % 15) / 100;
-    return [
+    const matches = [
       { speciesKey: allSpecies[h % n].key, confidence: top },
       { speciesKey: allSpecies[(h + 3) % n].key, confidence: Math.round((1 - top) * 60) / 100 },
       { speciesKey: allSpecies[(h + 5) % n].key, confidence: Math.round((1 - top) * 30) / 100 },
     ];
+    return { isPlant: true, plantScore: 1, matches };
   },
 };
 
