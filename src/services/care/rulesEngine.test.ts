@@ -1,4 +1,4 @@
-import { mockHealthAnalyzer, mockIdentifier } from '@/services/ai';
+import { mockIdentifier } from '@/services/ai';
 import { getCareProfile } from './careBook';
 import { buildCarePlan } from './plants';
 import { adjustConfidence, evaluateHealth, type HealthInput } from './rulesEngine';
@@ -78,6 +78,5 @@ describe('mock AI is deterministic', () => {
     expect((await mockIdentifier.identify('file:///x/1.jpg')).matches).toEqual(a);
     expect(new Set(a.map((m) => m.speciesKey)).size).toBe(3);
     expect(a[0].confidence).toBeGreaterThan(a[1].confidence);
-    expect(await mockHealthAnalyzer.analyze('a', 'b')).toEqual(await mockHealthAnalyzer.analyze('a', 'b'));
   });
 });

@@ -5,6 +5,7 @@ export type Symptom =
   | 'root_rot'
   | 'brown_tips'
   | 'pests'
+  | 'leaf_spots'
   | 'low_light'
   | 'overwatering'
   | 'limp_leaves';
@@ -26,6 +27,8 @@ export interface IdentifyResult {
   plantScore: number;
   /** Ranked best first. */
   matches: SpeciesMatch[];
+  /** Problems visible in the photo (only pests and leaf spots/mildew are reliable enough). */
+  symptoms: SymptomTag[];
 }
 
 /** Photos are passed by stored file name (see services/photos/photoStore). */
@@ -33,15 +36,9 @@ export interface PlantIdentifier {
   identify(photo: string): Promise<IdentifyResult>;
   /** Loads the model ahead of time (first run downloads it). Reports download progress 0–1. */
   prepare(onProgress?: (fraction: number) => void): Promise<void>;
-  /** False for the deterministic mock, so the UI can say so. */
+  /** False where the model can't run (Expo Go): the UI then skips photo analysis and says so. */
   readonly real: boolean;
 }
 
-export interface HealthAnalyzer {
-  analyze(plantPhoto: string, rootPhoto?: string): Promise<SymptomTag[]>;
-}
-
-export { mockHealthAnalyzer, mockIdentifier } from './mock';
+export { mockIdentifier } from './mock';
 export { identifier } from './identifier';
-// ponytail: health check is still the mock; replace with questions or a trained model.
-export { mockHealthAnalyzer as healthAnalyzer } from './mock';

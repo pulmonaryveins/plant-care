@@ -16,3 +16,4 @@ export function showMessage(title: string, message: string): void {
   if (Platform.OS === 'web') window.alert(`${title}\n\n${message}`);
   else Alert.alert(title, message);
 }
+

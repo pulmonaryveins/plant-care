@@ -75,6 +75,19 @@ const RULES: Record<Symptom, Rule> = {
     steps: () => ['Move it away from your other plants', 'Wipe every leaf with a damp cloth', 'Check again in 3 days'],
     followUp: NEW_SINCE_LAST,
   },
+  leaf_spots: {
+    status: 'watch',
+    title: 'Spots on the leaves',
+    body: () =>
+      'Brown or black spots, or a white powdery coating, usually come from a fungus. It spreads when leaves stay wet and the air is still.',
+    steps: () => [
+      'Cut off the worst-affected leaves with clean scissors',
+      'Water the soil, not the leaves',
+      'Give it more air: space it from other plants',
+      'Check again in 3 days',
+    ],
+    followUp: NEW_SINCE_LAST,
+  },
   yellow_leaves: {
     status: 'watch',
     title: 'Some yellow leaves',

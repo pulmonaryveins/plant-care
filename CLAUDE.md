@@ -52,7 +52,8 @@ Fix every error and warning you introduce before moving on.
 | Backup | Export/import one `.plantbackup` JSON file (photos embedded as base64) via **expo-sharing** + **expo-document-picker**. Not a zip, to avoid an extra package. |
 | Care knowledge | Bundled `careBook.json` + a TypeScript rules engine |
 | Plant ID | Zero-shot **CLIP** (`Xenova/clip-vit-base-patch32`, q8) via **@huggingface/transformers** in a module Web Worker (`public/plant-id/worker.js`). Text embeddings per species are precomputed (`npm run plant-embeddings` → `public/plant-id/embeddings.json`). The runtime is copied into `public/plant-id/vendor/` on install (not committed). Tested: ~8/14 right first, ~13/14 in top 3. |
-| Symptoms | Still a mock (results are labelled as a preview). Options: question-based check, or a trained model. |
+| Plant-or-not | Same CLIP pass compares 'plant' vs ~35 everyday prompts; < 45% plant = rejected. Tested: 78/78 everyday photos rejected, 14/14 houseplants accepted. |
+| Symptoms | Hybrid. Photo (CLIP, one-to-one vs "healthy", ≥ 95%): pests, leaf spots/mildew only (what it detects reliably). Quick one-tap questions (`src/services/care/checkInQuestions.ts`): yellow leaves, drooping, brown tips, soil, roots. Both feed `evaluateHealth`. No mock health analysis anywhere. |
 | Chat assistant | Skipped for now. |
 | Tests | **jest-expo** + **@testing-library/react-native** |
 
@@ -137,7 +138,8 @@ interface PlantIdentifier { identify(photo: string): Promise<SpeciesMatch[]>; pr
 interface HealthAnalyzer  { analyze(plantPhoto: string, rootPhoto?: string): Promise<SymptomTag[]> }
 interface CareAssistant   { reply(message: string, ctx: AssistantContext): Promise<AssistantReply> }
 ```
-- `src/services/ai/identifier.web.ts` (CLIP worker) vs `identifier.ts` (mock, Expo Go). Mocks live in `mock.ts`.
+- `src/services/ai/identifier.web.ts` (CLIP worker) vs `identifier.ts` (mock, Expo Go, `real: false`). The UI never shows mock results as findings: in Expo Go add-plant goes straight to the list and check-ins use the questions only.
+- One worker call returns `{ isPlant, plantScore, matches, symptoms }`.
 - Add-plant shows the top 3 matches + "choose from list"; below 30% it says it is unsure.
 - Better accuracy later: train a houseplant classifier (Colab, transfer learning, TF.js) and swap it in behind the same interface.
 - The app must work fully when recognition fails or is still downloading (fall back to the list).

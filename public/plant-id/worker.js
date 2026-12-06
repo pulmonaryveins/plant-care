@@ -4,8 +4,13 @@
 import { AutoProcessor, CLIPVisionModelWithProjection, env, RawImage } from './vendor/transformers.min.js';
 
 const LOGIT_SCALE = 100; // CLIP's learned temperature
-// Share of the "plant" prompts in the plant-vs-everyday comparison. Plants scored 64–97%, other photos 0–10%.
-const PLANT_THRESHOLD = 0.35;
+// Share of the "plant" prompts in the plant-vs-everyday comparison. Houseplants scored 65–96%,
+// 78 everyday photos 0–20% (see scripts/build-plant-embeddings.mjs).
+const PLANT_THRESHOLD = 0.45;
+// A visible problem is reported only when it beats "healthy" this clearly (one-to-one comparison).
+const SYMPTOM_THRESHOLD = 0.95;
+// embeddings.health key → app symptom tag
+const SYMPTOMS = { pests: 'pests', leaf_spots: 'leaf_spots', mildew: 'leaf_spots' };
 
 env.allowLocalModels = false;
 env.backends.onnx.wasm.wasmPaths = {
@@ -39,7 +44,7 @@ function load() {
         },
       }),
     ]);
-    return { processor, model, species: embeddings.species, gate: embeddings.gate };
+    return { processor, model, species: embeddings.species, gate: embeddings.gate, health: embeddings.health };
   })();
   loading.catch(() => {
     loading = null; // allow a retry, e.g. after a network error
@@ -50,7 +55,7 @@ function load() {
 self.onmessage = async ({ data }) => {
   const { id, type, blob } = data;
   try {
-    const { processor, model, species, gate } = await load();
+    const { processor, model, species, gate, health } = await load();
     if (type === 'warmup') {
       self.postMessage({ id, type: 'result', result: null });
       return;
@@ -66,7 +71,26 @@ self.onmessage = async ({ data }) => {
 
     const p = probs(species.map((s) => s.e));
     const matches = species.map((s, i) => ({ speciesKey: s.key, confidence: p[i] })).sort((a, b) => b.confidence - a.confidence);
-    self.postMessage({ id, type: 'result', result: { isPlant: plantScore >= PLANT_THRESHOLD, plantScore, matches } });
+
+    const symptoms = new Map();
+    for (const [key, tag] of Object.entries(SYMPTOMS)) {
+      const [, sick] = probs([health.healthy, health[key]]);
+      if (sick < SYMPTOM_THRESHOLD) continue;
+      // Map 0.95–1.0 onto 0.55–0.9: at the low end the app asks a follow-up question instead of trusting it.
+      const confidence = Math.min(0.9, 0.55 + (sick - SYMPTOM_THRESHOLD) * 7);
+      if (confidence > (symptoms.get(tag) ?? 0)) symptoms.set(tag, confidence);
+    }
+
+    self.postMessage({
+      id,
+      type: 'result',
+      result: {
+        isPlant: plantScore >= PLANT_THRESHOLD,
+        plantScore,
+        matches,
+        symptoms: [...symptoms].map(([tag, confidence]) => ({ tag, confidence })),
+      },
+    });
   } catch (e) {
     self.postMessage({ id, type: 'error', message: String(e?.message ?? e) });
   }

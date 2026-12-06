@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
 
 import { GuidedCamera } from '@/components/GuidedCamera';
+import { goBack } from '@/components/navigation';
 import { PhotoView, PlantImage } from '@/components/plant';
 import { AppText, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
 import { identifier, type SpeciesMatch } from '@/services/ai';
@@ -59,7 +60,7 @@ export default function AddPlant() {
   const leave = (photo?: string) => {
     void deletePhoto(photo);
     if (onboarding) router.replace('/onboarding/ready');
-    else router.back();
+    else goBack();
   };
 
   if (stage.kind === 'camera') {
@@ -70,6 +71,12 @@ export default function AddPlant() {
         onDone={async ([uri]) => {
           setStage({ kind: 'identifying' });
           const photo = await savePhoto(uri!);
+          if (!identifier.real) {
+            // Expo Go can't run the model: don't pretend, go straight to the list.
+            setShowAll(true);
+            setStage({ kind: 'confirm', photo, matches: [], failed: false });
+            return;
+          }
           try {
             const result = await identifier.identify(photo);
             if (!result.isPlant) {
@@ -154,7 +161,7 @@ export default function AddPlant() {
     );
     await afterChange(db);
     if (onboarding) router.replace(`/onboarding/ready?plantId=${id}`);
-    else router.back();
+    else goBack();
   };
 
   return (
@@ -164,10 +171,8 @@ export default function AddPlant() {
       {stage.failed ? (
         <AppText color="textSecondary">Plant recognition could not run. Pick your plant from the list below.</AppText>
       ) : null}
-      {!identifier.real && stage.matches.length > 0 ? (
-        <AppText variant="caption" color="textSecondary">
-          Demo suggestions: real recognition runs in the web version.
-        </AppText>
+      {!identifier.real ? (
+        <AppText color="textSecondary">Plant recognition runs in the web version. Pick your plant from the list.</AppText>
       ) : null}
       {unsure ? (
         <AppText color="textSecondary">Not sure about this one. Pick the closest, or choose from the list.</AppText>

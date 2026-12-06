@@ -8,4 +8,5 @@ test('every care book species has a recognition embedding (run `npm run plant-em
   expect(embeddings.species.every((s) => s.e.length === 512)).toBe(true);
   expect(embeddings.gate.plant.length).toBeGreaterThan(0);
   expect(embeddings.gate.notPlant.length).toBeGreaterThan(0);
+  expect(Object.keys(embeddings.health).sort()).toEqual(['healthy', 'leaf_spots', 'mildew', 'pests']);
 });
