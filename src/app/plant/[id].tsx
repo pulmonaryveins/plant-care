@@ -1,0 +1,192 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { Pressable, ScrollView, View } from 'react-native';
+
+import { PlantImage, STATUS_META, StatusPill } from '@/components/plant';
+import { AppText, Card, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
+import { getSettings, latestCheckInDays, listCareLog, listCheckIns, listPlanSteps, listPlants } from '@/db/repo';
+import { useDbQuery } from '@/db/useDbQuery';
+import { getCareProfile } from '@/services/care/careBook';
+import { checkInDueDate } from '@/services/care/overview';
+import { formatDay, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
+import { radius, space, useColors } from '@/theme';
+
+export default function PlantDetailScreen() {
+  const c = useColors();
+  const id = Number(useLocalSearchParams<{ id: string }>().id);
+  const today = toDayKey(new Date());
+  const data = useDbQuery(`plant:${id}`, async (db) => ({
+    plants: await listPlants(db),
+    checkIns: await listCheckIns(db, id),
+    steps: await listPlanSteps(db, id),
+    log: await listCareLog(db, id),
+    latest: await latestCheckInDays(db),
+    settings: await getSettings(db),
+  }));
+
+  const plant = data?.plants.find((p) => p.id === id);
+  if (!data || !plant) {
+    return <Screen>{data ? <AppText color="textSecondary">This plant no longer exists.</AppText> : null}</Screen>;
+  }
+
+  const care = getCareProfile(plant.speciesKey);
+  const finding = data.checkIns[0];
+  const nextCheckIn = checkInDueDate(plant, data.latest, data.settings.checkInCadence, today);
+  const petLabel = { safe: 'Safe for pets', mild: 'Mildly toxic to pets', toxic: 'Toxic to pets' }[care.petSafety];
+
+  return (
+    <Screen>
+      {/* Plant switcher */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.md }}>
+        {data.plants.map((p) => {
+          const active = p.id === id;
+          return (
+            <Pressable
+              key={p.id}
+              onPress={() => !active && router.replace(`/plant/${p.id}`)}
+              accessibilityRole="button"
+              accessibilityLabel={p.nickname}
+              accessibilityState={{ selected: active }}
+              style={{ alignItems: 'center', gap: 4, width: 64 }}>
+              <View style={{ borderRadius: radius.pill, borderWidth: 2, borderColor: active ? c.brand : 'transparent', padding: 2 }}>
+                <PlantImage plant={p} size={52} round />
+              </View>
+              <AppText variant="caption" numberOfLines={1} color={active ? 'text' : 'textSecondary'}>
+                {p.nickname}
+              </AppText>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <PlantImage plant={plant} size="100%" />
+      <View style={{ gap: space.xs }}>
+        <AppText variant="largeTitle" accessibilityRole="header">
+          {plant.nickname}
+        </AppText>
+        <AppText color="textSecondary">
+          {care.commonName}
+          {care.scientificName ? ` · ${care.scientificName}` : ''}
+          {plant.location ? ` · ${plant.location}` : ''}
+        </AppText>
+        <StatusPill status={plant.status} />
+      </View>
+
+      {finding ? (
+        <Card tone="ai">
+          <AppText variant="caption" color="aiText">
+            Latest check-in · {relativeDayLabel(finding.date.slice(0, 10), today)} · {Math.round(finding.confidence * 100)}% sure
+          </AppText>
+          <AppText variant="headline" color="aiText">
+            {finding.title}
+          </AppText>
+          <AppText color="aiText">{finding.body}</AppText>
+        </Card>
+      ) : null}
+
+      {data.steps.length > 0 ? (
+        <Card>
+          <SectionTitle>Care plan</SectionTitle>
+          {data.steps.map((s) => (
+            <View
+              key={s.id}
+              accessible
+              accessibilityLabel={`${s.text}, ${s.done ? 'done' : 'not done'}`}
+              style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', minHeight: 32 }}>
+              <Ionicons name={s.done ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={s.done ? c.brand : c.textSecondary} />
+              <AppText style={{ flex: 1 }} color={s.done ? 'textSecondary' : 'text'}>
+                {s.text}
+              </AppText>
+            </View>
+          ))}
+        </Card>
+      ) : null}
+
+      <Card>
+        <SectionTitle>Schedule</SectionTitle>
+        <Row icon="water-outline" label="Next water" value={`${relativeDayLabel(plant.nextWaterDate, today)} · ${formatDay(plant.nextWaterDate)}`} />
+        <Row icon="camera-outline" label="Next photo check-in" value={`${relativeDayLabel(nextCheckIn, today)} · ${formatDay(nextCheckIn)}`} />
+      </Card>
+
+      <View style={{ flexDirection: 'row', gap: space.md }}>
+        {/* ponytail: check-in flow is Phase 3, Ask is Phase 5. */}
+        <PrimaryButton label="Take photos" />
+        <PrimaryButton label="Ask the AI" variant="ai" />
+      </View>
+
+      {data.checkIns.length > 0 ? (
+        <Card>
+          <SectionTitle>Photo timeline</SectionTitle>
+          {data.checkIns.map((ci) => {
+            const m = STATUS_META[ci.resultStatus];
+            return (
+              <View
+                key={ci.id}
+                accessible
+                accessibilityLabel={`${formatDay(ci.date.slice(0, 10))}: ${m.label}. ${ci.title}`}
+                style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
+                <View style={{ width: 36, height: 36, borderRadius: radius.pill, backgroundColor: c[m.bg], alignItems: 'center', justifyContent: 'center' }}>
+                  <Ionicons name={m.icon} size={18} color={c[m.fg]} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <AppText>{ci.title}</AppText>
+                  <AppText variant="caption" color="textSecondary">
+                    {formatDay(ci.date.slice(0, 10))} · {m.label}
+                  </AppText>
+                </View>
+              </View>
+            );
+          })}
+        </Card>
+      ) : null}
+
+      <Card>
+        <SectionTitle>Care basics</SectionTitle>
+        <Basic icon="sunny-outline" title="Light" text={care.lightText} />
+        <Basic icon="water-outline" title="Water" text={care.waterText} />
+        <Basic icon="paw-outline" title={petLabel} text={care.petText} />
+        {care.notes ? <Basic icon="bulb-outline" title="Good to know" text={care.notes} /> : null}
+      </Card>
+
+      {data.log.length > 0 ? (
+        <Card>
+          <SectionTitle>Care log</SectionTitle>
+          {data.log.map((l) => (
+            <View key={l.id} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: space.md }}>
+              <AppText style={{ flex: 1 }}>{l.text}</AppText>
+              <AppText variant="caption" color="textSecondary">
+                {formatDay(l.date.slice(0, 10))}
+              </AppText>
+            </View>
+          ))}
+        </Card>
+      ) : null}
+    </Screen>
+  );
+}
+
+type IconName = keyof typeof Ionicons.glyphMap;
+
+function Row({ icon, label, value }: { icon: IconName; label: string; value: string }) {
+  const c = useColors();
+  return (
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+      <Ionicons name={icon} size={20} color={c.brand} />
+      <AppText style={{ flex: 1 }}>{label}</AppText>
+      <AppText color="textSecondary">{value}</AppText>
+    </View>
+  );
+}
+
+function Basic({ icon, title, text }: { icon: IconName; title: string; text: string }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', gap: space.md, paddingVertical: 4 }}>
+      <Ionicons name={icon} size={20} color={c.brand} style={{ marginTop: 2 }} />
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="headline">{title}</AppText>
+        <AppText color="textSecondary">{text}</AppText>
+      </View>
+    </View>
+  );
+}

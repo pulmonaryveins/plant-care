@@ -1,0 +1,176 @@
+{
+  "_comment": "Day offsets are relative to the day the samples are loaded, so the demo always looks current. waterInDays <= 0 means watering is due (negative = overdue).",
+  "plants": [
+    {
+      "nickname": "Ollie",
+      "speciesKey": "orchid",
+      "location": "Living room, east window",
+      "status": "attention",
+      "addedDaysAgo": 40,
+      "waterInDays": 4,
+      "planSteps": [
+        { "text": "Take the orchid out of its pot", "done": true },
+        { "text": "Cut off brown, mushy roots with clean scissors", "done": false },
+        { "text": "Repot in fresh orchid bark", "done": false },
+        { "text": "Water only when the roots look silvery", "done": false }
+      ],
+      "checkIns": [
+        {
+          "daysAgo": 1,
+          "status": "attention",
+          "title": "Roots look soggy",
+          "body": "Several roots are brown and soft, a sign of root rot from too much water. Caught early, orchids usually recover after repotting.",
+          "confidence": 0.82,
+          "symptomTags": ["root_rot", "overwatering"]
+        },
+        {
+          "daysAgo": 8,
+          "status": "watch",
+          "title": "Leaves slightly limp",
+          "body": "The lower leaves are a little soft. This can mean the roots are struggling.",
+          "confidence": 0.71,
+          "symptomTags": ["limp_leaves"]
+        },
+        {
+          "daysAgo": 22,
+          "status": "healthy",
+          "title": "Looking good",
+          "body": "Firm green leaves and silvery-green roots.",
+          "confidence": 0.9,
+          "symptomTags": []
+        }
+      ],
+      "log": [
+        { "daysAgo": 1, "text": "Took the orchid out of its pot" },
+        { "daysAgo": 3, "text": "Watered" },
+        { "daysAgo": 10, "text": "Watered" }
+      ]
+    },
+    {
+      "nickname": "Pesto",
+      "speciesKey": "basil",
+      "location": "Kitchen windowsill",
+      "status": "healthy",
+      "addedDaysAgo": 18,
+      "waterInDays": 0,
+      "planSteps": [],
+      "checkIns": [
+        {
+          "daysAgo": 3,
+          "status": "healthy",
+          "title": "Healthy and growing",
+          "body": "Bright green leaves and new growth at the tips.",
+          "confidence": 0.93,
+          "symptomTags": []
+        }
+      ],
+      "log": [
+        { "daysAgo": 2, "text": "Watered" },
+        { "daysAgo": 4, "text": "Watered" }
+      ]
+    },
+    {
+      "nickname": "Goldie",
+      "speciesKey": "pothos",
+      "location": "Bookshelf",
+      "status": "watch",
+      "addedDaysAgo": 60,
+      "waterInDays": 3,
+      "planSteps": [
+        { "text": "Let the top half of the soil dry before watering", "done": true },
+        { "text": "Remove the yellow leaves", "done": false }
+      ],
+      "checkIns": [
+        {
+          "daysAgo": 2,
+          "status": "watch",
+          "title": "A few yellow lower leaves",
+          "body": "Yellow lower leaves on a pothos usually mean the soil stays wet too long.",
+          "confidence": 0.74,
+          "symptomTags": ["yellow_leaves"]
+        },
+        {
+          "daysAgo": 12,
+          "status": "healthy",
+          "title": "Looking good",
+          "body": "Even green leaves and healthy new vines.",
+          "confidence": 0.88,
+          "symptomTags": []
+        }
+      ],
+      "log": [
+        { "daysAgo": 4, "text": "Watered" },
+        { "daysAgo": 11, "text": "Watered" }
+      ]
+    },
+    {
+      "nickname": "Sid",
+      "speciesKey": "snake-plant",
+      "location": "Hallway",
+      "status": "healthy",
+      "addedDaysAgo": 90,
+      "waterInDays": -1,
+      "planSteps": [],
+      "checkIns": [
+        {
+          "daysAgo": 4,
+          "status": "healthy",
+          "title": "Strong and upright",
+          "body": "Firm, upright leaves. Nothing to do except water when dry.",
+          "confidence": 0.91,
+          "symptomTags": []
+        }
+      ],
+      "log": [{ "daysAgo": 15, "text": "Watered" }]
+    },
+    {
+      "nickname": "Big Leaf",
+      "speciesKey": "monstera",
+      "location": "Living room corner",
+      "status": "healthy",
+      "addedDaysAgo": 120,
+      "waterInDays": 0,
+      "planSteps": [],
+      "checkIns": [
+        {
+          "daysAgo": 9,
+          "status": "healthy",
+          "title": "New leaf unfurling",
+          "body": "A new leaf is opening, a good sign the light is right.",
+          "confidence": 0.89,
+          "symptomTags": []
+        }
+      ],
+      "log": [
+        { "daysAgo": 7, "text": "Watered" },
+        { "daysAgo": 14, "text": "Watered" }
+      ]
+    },
+    {
+      "nickname": "Aloe vera",
+      "speciesKey": "aloe-vera",
+      "location": "Bedroom window",
+      "status": "watch",
+      "addedDaysAgo": 30,
+      "waterInDays": 8,
+      "planSteps": [
+        { "text": "Skip watering until the soil is fully dry", "done": true },
+        { "text": "Move it closer to the window", "done": true }
+      ],
+      "checkIns": [
+        {
+          "daysAgo": 5,
+          "status": "watch",
+          "title": "Leaves a little soft",
+          "body": "Some leaves feel soft, which usually means too much water or too little light.",
+          "confidence": 0.68,
+          "symptomTags": ["soft_leaves", "low_light"]
+        }
+      ],
+      "log": [
+        { "daysAgo": 5, "text": "Moved closer to the window" },
+        { "daysAgo": 6, "text": "Watered" }
+      ]
+    }
+  ]
+}

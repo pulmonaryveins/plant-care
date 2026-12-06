@@ -1,0 +1,144 @@
+{
+  "species": [
+    {
+      "key": "orchid",
+      "commonName": "Moth orchid",
+      "scientificName": "Phalaenopsis",
+      "category": "orchid",
+      "waterIntervalDays": 7,
+      "waterText": "Water about once a week, when the roots look silvery and the bark is dry. Let all water drain away; never leave it standing in water.",
+      "lightText": "Bright, indirect light. An east window is ideal. No hot midday sun.",
+      "petSafety": "safe",
+      "petText": "Moth orchids are not toxic to cats or dogs.",
+      "notes": "Green, firm roots are healthy. Brown, mushy roots mean too much water."
+    },
+    {
+      "key": "basil",
+      "commonName": "Basil",
+      "scientificName": "Ocimum basilicum",
+      "category": "herb",
+      "waterIntervalDays": 2,
+      "waterText": "Keep the soil lightly moist. Water when the top of the soil feels dry, often every 1–2 days.",
+      "lightText": "As much sun as possible: a south window, 6+ hours of light.",
+      "petSafety": "safe",
+      "petText": "Basil is not toxic to cats or dogs.",
+      "notes": "Pinch off flower buds to keep the leaves coming."
+    },
+    {
+      "key": "pothos",
+      "commonName": "Pothos",
+      "scientificName": "Epipremnum aureum",
+      "category": "tropical",
+      "waterIntervalDays": 7,
+      "waterText": "Water when the top half of the soil is dry, about once a week.",
+      "lightText": "Low to bright indirect light. Tolerates shade but grows slower.",
+      "petSafety": "toxic",
+      "petText": "Pothos is toxic to cats and dogs. Chewing it causes mouth irritation, drooling and vomiting.",
+      "notes": "Yellow leaves usually mean too much water."
+    },
+    {
+      "key": "snake-plant",
+      "commonName": "Snake plant",
+      "scientificName": "Dracaena trifasciata",
+      "category": "succulent",
+      "waterIntervalDays": 14,
+      "waterText": "Water only when the soil is completely dry, about every 2–3 weeks. Less in winter.",
+      "lightText": "Any light from low to bright. Avoid sudden full sun.",
+      "petSafety": "mild",
+      "petText": "Snake plant is mildly toxic to cats and dogs and can cause an upset stomach.",
+      "notes": "Overwatering is the main way to kill it."
+    },
+    {
+      "key": "monstera",
+      "commonName": "Monstera",
+      "scientificName": "Monstera deliciosa",
+      "category": "tropical",
+      "waterIntervalDays": 7,
+      "waterText": "Water when the top 3–5 cm of soil is dry, about once a week.",
+      "lightText": "Bright, indirect light. Direct sun can scorch the leaves.",
+      "petSafety": "toxic",
+      "petText": "Monstera is toxic to cats and dogs. Chewing it causes mouth pain, drooling and vomiting.",
+      "notes": "Wipe the big leaves now and then so they can take in light."
+    },
+    {
+      "key": "aloe-vera",
+      "commonName": "Aloe vera",
+      "scientificName": "Aloe barbadensis",
+      "category": "succulent",
+      "waterIntervalDays": 14,
+      "waterText": "Water deeply, then wait until the soil is fully dry, about every 2–3 weeks.",
+      "lightText": "Bright light with some direct sun. A south or west window works well.",
+      "petSafety": "toxic",
+      "petText": "Aloe vera is toxic to cats and dogs and can cause vomiting and lethargy.",
+      "notes": "Soft, brown leaves mean too much water."
+    },
+    {
+      "key": "peace-lily",
+      "commonName": "Peace lily",
+      "scientificName": "Spathiphyllum",
+      "category": "flowering",
+      "waterIntervalDays": 5,
+      "waterText": "Water when the top of the soil is dry. It droops when thirsty and perks up after watering.",
+      "lightText": "Medium to low indirect light. No direct sun.",
+      "petSafety": "toxic",
+      "petText": "Peace lily is toxic to cats and dogs. It irritates the mouth and stomach.",
+      "notes": "Brown leaf tips often come from dry air or tap water."
+    },
+    {
+      "key": "boston-fern",
+      "commonName": "Boston fern",
+      "scientificName": "Nephrolepis exaltata",
+      "category": "fern",
+      "waterIntervalDays": 3,
+      "waterText": "Keep the soil evenly moist; never let it dry out completely.",
+      "lightText": "Bright, indirect light. Likes humidity, such as a bathroom.",
+      "petSafety": "safe",
+      "petText": "Boston fern is not toxic to cats or dogs.",
+      "notes": "Crispy fronds mean the air or soil is too dry."
+    }
+  ],
+  "categoryDefaults": {
+    "tropical": {
+      "waterIntervalDays": 7,
+      "waterText": "Water when the top few centimetres of soil are dry.",
+      "lightText": "Bright, indirect light.",
+      "petSafety": "mild",
+      "petText": "Safety for pets is unknown for this plant. Keep it out of reach to be safe."
+    },
+    "succulent": {
+      "waterIntervalDays": 14,
+      "waterText": "Water only when the soil is completely dry.",
+      "lightText": "Bright light with some direct sun.",
+      "petSafety": "mild",
+      "petText": "Safety for pets is unknown for this plant. Keep it out of reach to be safe."
+    },
+    "herb": {
+      "waterIntervalDays": 2,
+      "waterText": "Keep the soil lightly moist.",
+      "lightText": "As much sun as possible.",
+      "petSafety": "mild",
+      "petText": "Safety for pets is unknown for this plant. Keep it out of reach to be safe."
+    },
+    "fern": {
+      "waterIntervalDays": 3,
+      "waterText": "Keep the soil evenly moist.",
+      "lightText": "Bright, indirect light and humid air.",
+      "petSafety": "mild",
+      "petText": "Safety for pets is unknown for this plant. Keep it out of reach to be safe."
+    },
+    "flowering": {
+      "waterIntervalDays": 5,
+      "waterText": "Water when the top of the soil is dry.",
+      "lightText": "Bright, indirect light.",
+      "petSafety": "mild",
+      "petText": "Safety for pets is unknown for this plant. Keep it out of reach to be safe."
+    },
+    "orchid": {
+      "waterIntervalDays": 7,
+      "waterText": "Water when the roots look silvery and the bark is dry.",
+      "lightText": "Bright, indirect light.",
+      "petSafety": "mild",
+      "petText": "Safety for pets is unknown for this plant. Keep it out of reach to be safe."
+    }
+  }
+}
