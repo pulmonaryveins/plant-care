@@ -1,8 +1,9 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
-import { AppState, useColorScheme } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { AppState, useColorScheme, View } from 'react-native';
 
+import { AppText, PrimaryButton } from '@/components/ui';
 import { DB_NAME } from '@/config/app';
 import { migrate } from '@/db/migrations';
 import { getSettings } from '@/db/repo';
@@ -21,10 +22,53 @@ export default function RootLayout() {
   };
 
   return (
-    <SQLiteProvider databaseName={DB_NAME} onInit={migrate}>
-      <ThemeProvider value={navTheme}>
+    <ThemeProvider value={navTheme}>
+      <Database>
         <AppStack />
-      </ThemeProvider>
+      </Database>
+    </ThemeProvider>
+  );
+}
+
+const MAX_OPEN_ATTEMPTS = 6;
+
+/**
+ * Opens SQLite, retrying briefly. On web only one tab can hold the database file:
+ * right after a reload the old page may still hold it for a moment.
+ */
+function Database({ children }: { children: ReactNode }) {
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+
+  if (failed) {
+    return (
+      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16 }}>
+        <AppText variant="title">PlantCare is open somewhere else</AppText>
+        <AppText color="textSecondary">Close other PlantCare tabs or windows, then try again.</AppText>
+        <View style={{ flexDirection: 'row' }}>
+          <PrimaryButton
+            label="Try again"
+            onPress={() => {
+              setFailed(false);
+              setAttempt((a) => a + 1);
+            }}
+          />
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <SQLiteProvider
+      key={attempt}
+      databaseName={DB_NAME}
+      onInit={migrate}
+      onError={(e) => {
+        console.warn('Opening the database failed', e);
+        if ((attempt + 1) % MAX_OPEN_ATTEMPTS === 0) setFailed(true);
+        else setTimeout(() => setAttempt((a) => a + 1), 400);
+      }}>
+      {children}
     </SQLiteProvider>
   );
 }
@@ -32,7 +76,6 @@ export default function RootLayout() {
 function AppStack() {
   const db = useSQLiteContext();
   const [ready, setReady] = useState(false);
-  const onboarded = useAppStore((s) => s.settings.onboardingDone);
 
   useEffect(() => {
     // Load settings, create today's tasks and re-plan reminders on launch and whenever the app comes back.
@@ -50,14 +93,10 @@ function AppStack() {
 
   return (
     <Stack screenOptions={{ headerShadowVisible: false, headerBackTitle: 'Back' }}>
-      <Stack.Protected guard={onboarded}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="plant/[id]" options={{ title: '' }} />
-        <Stack.Screen name="check-in/[plantId]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
-      </Stack.Protected>
-      <Stack.Protected guard={!onboarded}>
-        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
-      </Stack.Protected>
+      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      <Stack.Screen name="plant/[id]" options={{ title: '' }} />
+      <Stack.Screen name="check-in/[plantId]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
       <Stack.Screen name="add-plant" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
     </Stack>
   );

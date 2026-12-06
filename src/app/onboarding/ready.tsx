@@ -1,5 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { View } from 'react-native';
 
@@ -20,8 +20,7 @@ export default function Ready() {
   const today = toDayKey(new Date());
 
   const finish = async () => {
-    await saveSetting(db, 'onboardingDone', true);
-    router.replace('/');
+    await saveSetting(db, 'onboardingDone', true); // onboarding layout then redirects to Today
   };
 
   const rows = [

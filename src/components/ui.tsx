@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type TextProps, type ViewStyle } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextProps, type ViewStyle } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { minTouch, radius, space, type, useColors, type Colors, type TypeVariant } from '@/theme';
 
@@ -18,12 +19,13 @@ export function AppText({
 /** Scrolling page with large title; content clears the status bar and the native tab bar. */
 export function Screen({ title, subtitle, children }: { title?: string; subtitle?: string; children: ReactNode }) {
   const c = useColors();
+  const insets = useSafeAreaInsets();
   return (
-    // iOS "automatic" insets cover the status bar and the native tab bar.
+    // Native: iOS "automatic" insets cover the status bar. Web: pad for the notch ourselves.
     <ScrollView
       style={{ backgroundColor: c.background }}
       contentInsetAdjustmentBehavior="automatic"
-      contentContainerStyle={{ padding: space.lg, gap: space.lg }}>
+      contentContainerStyle={{ padding: space.lg, paddingTop: Platform.OS === 'web' ? insets.top + space.xl : space.lg, gap: space.lg }}>
       {title ? (
         <View style={{ gap: space.xs }}>
           {subtitle ? <AppText variant="caption" color="textSecondary">{subtitle}</AppText> : null}

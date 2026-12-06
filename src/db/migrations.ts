@@ -1,4 +1,5 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+import { Platform } from 'react-native';
 
 /** Append-only. Never edit a shipped migration; add a new one. Index + 1 = schema version. */
 const MIGRATIONS: string[] = [
@@ -67,7 +68,9 @@ const MIGRATIONS: string[] = [
 ];
 
 export async function migrate(db: SQLiteDatabase): Promise<void> {
-  await db.execAsync('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
+  // WAL needs shared memory, which the web (OPFS) storage layer doesn't have.
+  if (Platform.OS !== 'web') await db.execAsync('PRAGMA journal_mode = WAL');
+  await db.execAsync('PRAGMA foreign_keys = ON');
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   const current = row?.user_version ?? 0;
   for (let v = current; v < MIGRATIONS.length; v++) {

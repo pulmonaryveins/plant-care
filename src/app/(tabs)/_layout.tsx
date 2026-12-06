@@ -1,31 +1,41 @@
-import { NativeTabs } from 'expo-router/native-tabs';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { Redirect, Tabs } from 'expo-router';
 
+import { useAppStore } from '@/store/app';
 import { useColors } from '@/theme';
+
+type IconName = keyof typeof Ionicons.glyphMap;
+
+const TABS: { name: string; title: string; icon: IconName; iconActive: IconName }[] = [
+  { name: 'index', title: 'Today', icon: 'sunny-outline', iconActive: 'sunny' },
+  { name: 'garden', title: 'Garden', icon: 'leaf-outline', iconActive: 'leaf' },
+  { name: 'check-in', title: 'Check-in', icon: 'camera-outline', iconActive: 'camera' },
+  { name: 'ask', title: 'Ask', icon: 'chatbubbles-outline', iconActive: 'chatbubbles' },
+  { name: 'settings', title: 'Settings', icon: 'settings-outline', iconActive: 'settings' },
+];
 
 export default function TabsLayout() {
   const c = useColors();
+  const onboarded = useAppStore((s) => s.settings.onboardingDone);
+  if (!onboarded) return <Redirect href="/onboarding/welcome" />;
   return (
-    <NativeTabs tintColor={c.brand}>
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'sun.max', selected: 'sun.max.fill' }} />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="garden">
-        <NativeTabs.Trigger.Label>Garden</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'leaf', selected: 'leaf.fill' }} />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="check-in">
-        <NativeTabs.Trigger.Label>Check-in</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'camera', selected: 'camera.fill' }} />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="ask">
-        <NativeTabs.Trigger.Label>Ask</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'bubble.left.and.bubble.right', selected: 'bubble.left.and.bubble.right.fill' }} />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="settings">
-        <NativeTabs.Trigger.Label>Settings</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon sf={{ default: 'gearshape', selected: 'gearshape.fill' }} />
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarActiveTintColor: c.brand,
+        tabBarInactiveTintColor: c.textSecondary,
+        tabBarStyle: { backgroundColor: c.surface, borderTopColor: c.border },
+      }}>
+      {TABS.map((t) => (
+        <Tabs.Screen
+          key={t.name}
+          name={t.name}
+          options={{
+            title: t.title,
+            tabBarIcon: ({ color, size, focused }) => <Ionicons name={focused ? t.iconActive : t.icon} size={size} color={color as string} />,
+          }}
+        />
+      ))}
+    </Tabs>
   );
 }
