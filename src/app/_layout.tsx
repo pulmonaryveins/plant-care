@@ -1,19 +1,15 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
-import { SQLiteProvider, type SQLiteDatabase } from 'expo-sqlite';
-import { useColorScheme } from 'react-native';
+import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
+import { useEffect, useState } from 'react';
+import { AppState, useColorScheme } from 'react-native';
 
 import { DB_NAME } from '@/config/app';
 import { migrate } from '@/db/migrations';
-import { loadSampleData } from '@/db/sampleData';
+import { getSettings } from '@/db/repo';
+import { syncTasks } from '@/services/care/tasks';
 import { toDayKey } from '@/services/scheduling/dates';
+import { afterChange, useAppStore } from '@/store/app';
 import { useColors } from '@/theme';
-
-async function initDb(db: SQLiteDatabase) {
-  await migrate(db);
-  // ponytail: Phase 1 demo seeds sample plants on first launch; Phase 2 onboarding replaces this with a choice.
-  const row = await db.getFirstAsync<{ n: number }>('SELECT count(*) AS n FROM plants');
-  if (row?.n === 0) await loadSampleData(db, toDayKey(new Date()));
-}
 
 export default function RootLayout() {
   const scheme = useColorScheme();
@@ -25,13 +21,44 @@ export default function RootLayout() {
   };
 
   return (
-    <SQLiteProvider databaseName={DB_NAME} onInit={initDb}>
+    <SQLiteProvider databaseName={DB_NAME} onInit={migrate}>
       <ThemeProvider value={navTheme}>
-        <Stack>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-          <Stack.Screen name="plant/[id]" options={{ title: '', headerBackTitle: 'Back', headerShadowVisible: false }} />
-        </Stack>
+        <AppStack />
       </ThemeProvider>
     </SQLiteProvider>
+  );
+}
+
+function AppStack() {
+  const db = useSQLiteContext();
+  const [ready, setReady] = useState(false);
+  const onboarded = useAppStore((s) => s.settings.onboardingDone);
+
+  useEffect(() => {
+    // Load settings, create today's tasks and re-plan reminders on launch and whenever the app comes back.
+    const refresh = async () => {
+      useAppStore.getState().setSettings(await getSettings(db));
+      await syncTasks(db, toDayKey(new Date()));
+      await afterChange(db);
+    };
+    refresh().finally(() => setReady(true));
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh());
+    return () => sub.remove();
+  }, [db]);
+
+  if (!ready) return null;
+
+  return (
+    <Stack screenOptions={{ headerShadowVisible: false, headerBackTitle: 'Back' }}>
+      <Stack.Protected guard={onboarded}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="plant/[id]" options={{ title: '' }} />
+        <Stack.Screen name="check-in/[plantId]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+      </Stack.Protected>
+      <Stack.Protected guard={!onboarded}>
+        <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      </Stack.Protected>
+      <Stack.Screen name="add-plant" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
+    </Stack>
   );
 }

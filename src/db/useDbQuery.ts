@@ -2,14 +2,16 @@ import { useIsFocused } from 'expo-router';
 import { useSQLiteContext, type SQLiteDatabase } from 'expo-sqlite';
 import { useEffect, useEffectEvent, useState } from 'react';
 
+import { useAppStore } from '@/store/app';
+
 /**
- * Loads data from SQLite whenever the screen gains focus or `key` changes.
+ * Loads data from SQLite when the screen gains focus, when `key` changes, or after any write (store `version`).
  * `key` must change whenever anything `load` depends on changes.
- * ponytail: focus-reload instead of a store; move to Zustand when Phase 2 writes need instant cross-screen updates.
  */
 export function useDbQuery<T>(key: string, load: (db: SQLiteDatabase) => Promise<T>): T | undefined {
   const db = useSQLiteContext();
   const focused = useIsFocused();
+  const version = useAppStore((s) => s.version);
   const [data, setData] = useState<T>();
   const run = useEffectEvent(() => load(db));
 
@@ -23,7 +25,7 @@ export function useDbQuery<T>(key: string, load: (db: SQLiteDatabase) => Promise
     return () => {
       alive = false;
     };
-  }, [focused, key]);
+  }, [focused, key, version]);
 
   return data;
 }

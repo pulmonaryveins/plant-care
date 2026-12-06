@@ -4,6 +4,7 @@ import { Pressable, View } from 'react-native';
 
 import type { CareTask, Plant, PlantStatus } from '@/db/types';
 import { getCareProfile } from '@/services/care/careBook';
+import { photoUri } from '@/services/photos/photoStore';
 import { radius, space, useColors, type Colors } from '@/theme';
 import { AppText } from './ui';
 
@@ -54,13 +55,12 @@ export function StatusPill({ status }: { status: PlantStatus }) {
   );
 }
 
-export function PlantImage({ plant, size, round = false }: { plant: Plant; size: number | '100%'; round?: boolean }) {
+export function PlantImage({ plant, size, round = false }: { plant: Pick<Plant, 'photoFile' | 'speciesKey'>; size: number | '100%'; round?: boolean }) {
   const c = useColors();
-  // ponytail: illustrations only; Phase 3 shows plant.photoFile from the document directory.
   return (
     <Image
-      source={ILLUSTRATIONS[plant.speciesKey] ?? GENERIC}
-      contentFit="contain"
+      source={plant.photoFile ? { uri: photoUri(plant.photoFile) } : (ILLUSTRATIONS[plant.speciesKey] ?? GENERIC)}
+      contentFit={plant.photoFile ? 'cover' : 'contain'}
       accessibilityIgnoresInvertColors
       style={{
         width: size,

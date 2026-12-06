@@ -1,0 +1,56 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useSQLiteContext } from 'expo-sqlite';
+import { View } from 'react-native';
+
+import { PlantImage } from '@/components/plant';
+import { AppText, Card, PrimaryButton, Screen } from '@/components/ui';
+import { getPlant } from '@/db/repo';
+import { useDbQuery } from '@/db/useDbQuery';
+import { formatDay, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
+import { saveSetting, useAppStore } from '@/store/app';
+import { space, useColors } from '@/theme';
+
+export default function Ready() {
+  const db = useSQLiteContext();
+  const c = useColors();
+  const plantId = Number(useLocalSearchParams<{ plantId?: string }>().plantId);
+  const plant = useDbQuery(`ready:${plantId}`, (d) => (plantId ? getPlant(d, plantId) : Promise.resolve(null)));
+  const settings = useAppStore((s) => s.settings);
+  const today = toDayKey(new Date());
+
+  const finish = async () => {
+    await saveSetting(db, 'onboardingDone', true);
+    router.replace('/');
+  };
+
+  const rows = [
+    plant && { icon: 'water-outline', text: `Water every ${plant.waterIntervalDays} days. First time ${relativeDayLabel(plant.nextWaterDate, today).toLowerCase()} (${formatDay(plant.nextWaterDate)}).` },
+    { icon: 'notifications-outline', text: settings.notificationsAllowed ? `One reminder at ${settings.digestTime} on days with tasks.` : 'Reminders are off. Turn them on any time in Settings.' },
+    plant && { icon: 'camera-outline', text: 'First photo check-in: today. It takes two photos.' },
+  ].filter(Boolean) as { icon: 'water-outline' | 'notifications-outline' | 'camera-outline'; text: string }[];
+
+  return (
+    <Screen title={plant ? 'Care plan ready' : 'You are all set'}>
+      {plant ? (
+        <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
+          <PlantImage plant={plant} size={72} round />
+          <AppText variant="title">{plant.nickname}</AppText>
+        </View>
+      ) : (
+        <AppText color="textSecondary">Add your first plant any time from the Garden tab.</AppText>
+      )}
+      <Card>
+        {rows.map((r) => (
+          <View key={r.icon} style={{ flexDirection: 'row', gap: space.md }}>
+            <Ionicons name={r.icon} size={22} color={c.brand} />
+            <AppText style={{ flex: 1 }}>{r.text}</AppText>
+          </View>
+        ))}
+      </Card>
+      <View style={{ flexDirection: 'row' }}>
+        <PrimaryButton label="Go to Today" onPress={finish} />
+      </View>
+    </Screen>
+  );
+}

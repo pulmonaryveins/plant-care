@@ -22,7 +22,8 @@ A clickable prototype of every screen exists (Claude Design canvas). Match its f
 
 - Development happens on **Windows 11**. There is **no Mac**: Xcode, `xcodebuild` and the iOS Simulator are not available locally.
 - Day-to-day testing: `npx expo start` → open in **Expo Go** on the developer's iPhone (same Wi-Fi, or `npx expo start --tunnel`).
-- Native iOS builds happen in the cloud with **EAS Build** (`eas build --platform ios --profile development`). Needed only once native modules outside Expo Go are added (Phase 4+). Device builds need the paid Apple Developer Program.
+- **Free accounts only** (decided 2026-12-06): no paid Apple Developer Program, so no EAS device builds and no TestFlight. Everything must run inside **Expo Go**. Do not add native modules that Expo Go lacks.
+- The developer must be signed in to the same Expo account in Expo Go and the CLI (`npx expo login`).
 - Claude Code cannot see the phone. At the end of each step, give the developer a short **"check on your iPhone"** list.
 - Expo SDK is **58**. Expo APIs change every SDK: check the versioned docs (`https://docs.expo.dev/versions/v58.0.0/`) or the package's `.d.ts` files instead of trusting memory.
 - Install packages with `npx expo install <pkg>` (picks SDK-compatible versions), never plain `npm install <pkg>`.
@@ -46,7 +47,7 @@ Fix every error and warning you introduce before moving on.
 | Persistence | **expo-sqlite** with a small typed repository layer and versioned migrations (`PRAGMA user_version`) |
 | Photos | **expo-camera** (guided capture), **expo-image-picker** fallback, **expo-file-system** (files in the app's document directory; DB stores file names only), **expo-image** for display (also renders the SVG illustrations) |
 | Notifications | **expo-notifications**, local scheduled notifications only |
-| Backup | Export/import a zip via **expo-sharing** + **expo-document-picker** |
+| Backup | Export/import one `.plantbackup` JSON file (photos embedded as base64) via **expo-sharing** + **expo-document-picker**. Not a zip, to avoid an extra package. |
 | Care knowledge | Bundled `careBook.json` + a TypeScript rules engine |
 | Plant ID & symptoms (Phase 4) | On-device image models via **react-native-fast-tflite** (TensorFlow Lite / LiteRT), trained separately in Google Colab. Requires an EAS development build. |
 | Chat assistant (Phase 5) | Rule-based assistant first; then Apple **Foundation Models** through Expo's **expo-ai** package (check its current docs before using). Requires an EAS development build. |
@@ -157,6 +158,8 @@ Plant illustrations are SVGs in `assets/plants/` (render with expo-image). Icons
 - **Phase 1 – Foundation**: scaffold Expo + TypeScript + Expo Router, theme + components, SQLite schema/migrations/repositories, careBook + sample data loading, tab bar, Today, Garden, Plant detail (sample data), Settings shell. Unit tests for scheduling helpers.
 - **Phase 2 – Daily loop**: task generation, toggle / mark all done, care log, care days, notification digest, vacation mode, onboarding flow, empty states.
 - **Phase 3 – Camera & check-ins (mock AI)**: guided camera, photo storage, Add plant flow, check-in flow, results, plan steps to Today, timeline, cadence rules.
-- **Phase 4 – On-device vision**: EAS development build setup (`eas.json`), react-native-fast-tflite, real identifier/analyzer behind the interfaces, low-confidence handling.
-- **Phase 5 – Ask**: chat UI with persisted messages, rule-based assistant, then Foundation Models via expo-ai.
-- **Phase 6 – Polish**: backup export/import, dark mode pass, accessibility audit, app icon and splash, TestFlight build via `eas build` + `eas submit`.
+- **Phase 4 – On-device vision**: *deferred* (needs a paid account for a dev build). Low-confidence follow-ups are done; mocks in `src/services/ai/index.ts` are the swap point.
+- **Phase 5 – Ask**: *skipped for now* at the developer's request. The Ask tab is a placeholder.
+- **Phase 6 – Polish**: backup export/import, dark mode pass, accessibility audit done. Still open: app icon and splash art. TestFlight needs a paid account.
+
+Status (2026-12-06): Phases 1–3 and the Expo Go parts of Phase 6 are implemented.

@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, View } from 'react-native';
 
@@ -8,6 +9,7 @@ import { getSettings, latestCheckInDays, listCareLog, listCheckIns, listPlanStep
 import { useDbQuery } from '@/db/useDbQuery';
 import { getCareProfile } from '@/services/care/careBook';
 import { checkInDueDate } from '@/services/care/overview';
+import { photoUri } from '@/services/photos/photoStore';
 import { formatDay, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
 import { radius, space, useColors } from '@/theme';
 
@@ -108,10 +110,8 @@ export default function PlantDetailScreen() {
         <Row icon="camera-outline" label="Next photo check-in" value={`${relativeDayLabel(nextCheckIn, today)} · ${formatDay(nextCheckIn)}`} />
       </Card>
 
-      <View style={{ flexDirection: 'row', gap: space.md }}>
-        {/* ponytail: check-in flow is Phase 3, Ask is Phase 5. */}
-        <PrimaryButton label="Take photos" />
-        <PrimaryButton label="Ask the AI" variant="ai" />
+      <View style={{ flexDirection: 'row' }}>
+        <PrimaryButton label="Take photos" accessibilityHint="Starts a photo check-in" onPress={() => router.push({ pathname: '/check-in/[plantId]', params: { plantId: String(plant.id) } })} />
       </View>
 
       {data.checkIns.length > 0 ? (
@@ -125,9 +125,18 @@ export default function PlantDetailScreen() {
                 accessible
                 accessibilityLabel={`${formatDay(ci.date.slice(0, 10))}: ${m.label}. ${ci.title}`}
                 style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
-                <View style={{ width: 36, height: 36, borderRadius: radius.pill, backgroundColor: c[m.bg], alignItems: 'center', justifyContent: 'center' }}>
-                  <Ionicons name={m.icon} size={18} color={c[m.fg]} />
-                </View>
+                {ci.plantPhotoFile ? (
+                  <Image
+                    source={{ uri: photoUri(ci.plantPhotoFile) }}
+                    style={{ width: 56, height: 56, borderRadius: radius.small, borderWidth: 3, borderColor: c[m.fg] }}
+                    contentFit="cover"
+                    accessibilityIgnoresInvertColors
+                  />
+                ) : (
+                  <View style={{ width: 56, height: 56, borderRadius: radius.small, backgroundColor: c[m.bg], alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name={m.icon} size={22} color={c[m.fg]} />
+                  </View>
+                )}
                 <View style={{ flex: 1 }}>
                   <AppText>{ci.title}</AppText>
                   <AppText variant="caption" color="textSecondary">

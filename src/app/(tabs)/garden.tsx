@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import { PlantCard } from '@/components/plant';
-import { AppText, Card, Chip, Screen } from '@/components/ui';
+import { AppText, Card, Chip, PrimaryButton, Screen } from '@/components/ui';
 import { listPlants } from '@/db/repo';
 import { useDbQuery } from '@/db/useDbQuery';
 import { gardenInsight, needsAttention, nextTaskLabel } from '@/services/care/overview';
@@ -65,7 +65,9 @@ export default function GardenScreen() {
           </View>
         ))
       )}
-      {/* ponytail: "Add" button arrives with the Add plant flow in Phase 3. */}
+      <View style={{ flexDirection: 'row' }}>
+        <PrimaryButton label="Add a plant" onPress={() => router.push('/add-plant')} />
+      </View>
     </Screen>
   );
 }
