@@ -14,6 +14,8 @@ export interface CareProfile {
   notes: string | null;
   /** Short visual description, used to recognise the plant in photos. */
   looksLike?: string;
+  /** Scientific names an online identifier may return: species (2 words), genus or family (1 word). */
+  latin?: string[];
 }
 
 const species = data.species as CareProfile[];

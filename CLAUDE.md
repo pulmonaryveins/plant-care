@@ -12,7 +12,7 @@ The app covers **all common houseplants**, not only orchids.
 Core promise: **"Take a photo, get one simple task a day."**
 
 Three non‑negotiables:
-1. **All user data stays on the device.** No accounts, no backend, no analytics. Photos never leave the phone. The only network traffic is static files: the app itself (Vercel), the recognition model (Hugging Face CDN) and its runtime, all cached after first use. Never send user data anywhere.
+1. **All user data stays on the device.** No accounts, no backend, no analytics. Photos never leave the phone. The only network traffic is static files: the app itself (Vercel), the recognition model (Hugging Face CDN) and its runtime, all cached after first use. Never send user data anywhere. **One opt-in exception (decided 2026-12-06):** with *Pl@ntNet* recognition switched on (Settings, or "Use Pl@ntNet" on Add plant), the photo of a new plant is sent through our Vercel function `api/identify.js` to Pl@ntNet. Nothing else ever leaves the device.
 2. **AI runs on-device.** Plant identification, photo health checks and the chat assistant all run locally.
 3. **Minimum effort for the user.** One daily reminder, one tap to mark tasks done, the app does the thinking.
 
@@ -51,7 +51,8 @@ Fix every error and warning you introduce before moving on.
 | Reminders | Web: a repeating Calendar event (static `.ics` files in `public/reminders/`, one per `DIGEST_TIMES`). Native: **expo-notifications** local digest. |
 | Backup | Export/import one `.plantbackup` JSON file (photos embedded as base64) via **expo-sharing** + **expo-document-picker**. Not a zip, to avoid an extra package. |
 | Care knowledge | Bundled `careBook.json` + a TypeScript rules engine |
-| Plant ID | Zero-shot **CLIP** (`Xenova/clip-vit-base-patch32`, q8) via **@huggingface/transformers** in a module Web Worker (`public/plant-id/worker.js`). Text embeddings per species are precomputed (`npm run plant-embeddings` → `public/plant-id/embeddings.json`). The runtime is copied into `public/plant-id/vendor/` on install (not committed). Tested: ~8/14 right first, ~13/14 in top 3. |
+| Plant ID (online, opt-in) | **Pl@ntNet API v2** via `api/identify.js` (Vercel function; key in env `PLANTNET_API_KEY`, never in the app; same-origin only; 4 MB max; 404 = no plant). Free: 500/day. Results map to the care book through each species' `latin` names (species > genus > family) in `src/services/ai/plantnet.ts`. Falls back to CLIP when offline/unconfigured/over quota. |
+| Plant ID (on-phone) | Zero-shot **CLIP** (`Xenova/clip-vit-base-patch32`, q8) via **@huggingface/transformers** in a module Web Worker (`public/plant-id/worker.js`). Text embeddings per species are precomputed (`npm run plant-embeddings` → `public/plant-id/embeddings.json`). The runtime is copied into `public/plant-id/vendor/` on install (not committed). Tested: ~8/14 right first, ~13/14 in top 3. |
 | Plant-or-not | Same CLIP pass compares 'plant' vs ~35 everyday prompts; < 45% plant = rejected. Tested: 78/78 everyday photos rejected, 14/14 houseplants accepted. |
 | Symptoms | Hybrid. Photo (CLIP, one-to-one vs "healthy", ≥ 95%): pests, leaf spots/mildew only (what it detects reliably). Quick one-tap questions (`src/services/care/checkInQuestions.ts`): yellow leaves, drooping, brown tips, soil, roots. Both feed `evaluateHealth`. No mock health analysis anywhere. |
 | Chat assistant | Rule-based (`src/services/assistant/rulesAssistant.ts`): keyword intents (pets, symptoms, water, light, repot, feed, today, status, settings, add) answered from the care book + the user's plants, schedule, care log and check-ins, with action buttons. Pet answers come only from the care book and end with the vet line. Messages saved in `chat_messages`. Optional later: an on-device small LLM (WebGPU) layered on top, never for pet-safety facts. |
@@ -105,7 +106,7 @@ co-located *.test.ts           unit tests (never inside src/app/)
 
 Dates: day-level fields (`next_water_date`, `due_date`, `vacation_until`) are local day keys `YYYY-MM-DD`; event times (`added_at`, check-in/log `date`, `done_at`) are local timestamps `YYYY-MM-DDTHH:mm:ss` (no zone, from `toLocalStamp`), so the first 10 characters are the local day key.
 
-`careBook.json` entry per species: key, commonName, scientificName, category (`tropical|succulent|herb|fern|flowering|orchid`), waterIntervalDays, waterText, lightText, petSafety (`safe|mild|toxic`), petText, notes. Plus `looksLike` (short visual description used for recognition). 24 species now. **After adding or editing species, run `npm run plant-embeddings`** (a test fails otherwise). Category defaults cover unknown species.
+`careBook.json` entry per species: key, commonName, scientificName, category (`tropical|succulent|herb|fern|flowering|orchid`), waterIntervalDays, waterText, lightText, petSafety (`safe|mild|toxic`), petText, notes. Plus `looksLike` (short visual description used for on-phone recognition) and `latin` (scientific names Pl@ntNet may return; include old names, e.g. Sansevieria/Dracaena trifasciata). 24 species now. **After adding or editing species, run `npm run plant-embeddings`** (a test fails otherwise). Category defaults cover unknown species.
 
 ## 6. Screens and flows (match the prototype)
 

@@ -12,6 +12,7 @@ import type { CheckInCadence } from '@/db/types';
 import { exportBackup, pickBackup, restoreBackup } from '@/services/backup/backup';
 import { onVacation } from '@/services/care/overview';
 import { resnapWaterDates } from '@/services/care/tasks';
+import { onlineAvailable } from '@/services/ai/plantnet';
 import { openCalendarReminder, usesCalendarReminder } from '@/services/notifications/calendar';
 import { requestNotificationPermission } from '@/services/notifications/schedule';
 import { addDays, formatDay, toDayKey } from '@/services/scheduling/dates';
@@ -199,15 +200,31 @@ export default function SettingsScreen() {
         </View>
       </Card>
 
+      {onlineAvailable ? (
+        <Card>
+          <SectionTitle>Plant recognition</SectionTitle>
+          <AppText color="textSecondary">
+            {s.onlineRecognition
+              ? 'Pl@ntNet, a plant-specialist AI, identifies new plants. Their photo is sent to Pl@ntNet for that (not stored by them). Without internet the on-phone recognition is used.'
+              : 'On-phone recognition: private, works offline, but less accurate. Pl@ntNet is much more accurate and sends the photo of a new plant to Pl@ntNet to identify it.'}
+          </AppText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            <Chip label="On this phone" selected={!s.onlineRecognition} onPress={() => saveSetting(db, 'onlineRecognition', false)} />
+            <Chip label="Pl@ntNet (online)" selected={s.onlineRecognition} onPress={() => saveSetting(db, 'onlineRecognition', true)} />
+          </View>
+        </Card>
+      ) : null}
+
       <Card tone="brand">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <Ionicons name="lock-closed-outline" size={18} color={c.brandText} />
           <AppText variant="headline" color="brandText">
-            Stored only on this iPhone
+            Stored only on this phone
           </AppText>
         </View>
         <AppText color="brandText">
-          No account, no cloud. Your plants and photos never leave this device unless you export a backup.
+          No account, no cloud. Your plants, schedules, chats and photos stay on this device unless you export a backup.
+          {s.onlineRecognition ? ' With Pl@ntNet on, only the photo of a new plant is sent to identify it.' : ''}
         </AppText>
       </Card>
 

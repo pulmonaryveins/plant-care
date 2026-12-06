@@ -92,6 +92,7 @@ const SETTING_KEYS: Record<keyof Settings, string> = {
   careDays: 'care_days',
   checkInCadence: 'check_in_cadence',
   vacationUntil: 'vacation_until',
+  onlineRecognition: 'online_recognition',
 };
 
 /** Values are stored as JSON so every type round-trips. */

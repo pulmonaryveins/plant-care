@@ -70,6 +70,8 @@ export interface Settings {
   careDays: number[];
   checkInCadence: CheckInCadence;
   vacationUntil: DayKey | null;
+  /** Send plant photos to Pl@ntNet for identification (web only). Off unless the user turns it on. */
+  onlineRecognition: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -80,6 +82,7 @@ export const DEFAULT_SETTINGS: Settings = {
   careDays: [0, 1, 2, 3, 4, 5, 6],
   checkInCadence: 'weekly',
   vacationUntil: null,
+  onlineRecognition: false,
 };
 
 export interface ChatMessage {
