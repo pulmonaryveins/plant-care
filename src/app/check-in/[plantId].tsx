@@ -2,12 +2,12 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { GuidedCamera } from '@/components/GuidedCamera';
 import { goBack } from '@/components/navigation';
 import { PhotoView, StatusPill } from '@/components/plant';
-import { AppText, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
+import { AppText, BusyScreen, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
 import { getPlant } from '@/db/repo';
 import type { Plant } from '@/db/types';
 import { identifier, type IdentifyResult } from '@/services/ai';
@@ -42,7 +42,6 @@ const SYMPTOM_LABEL: Partial<Record<string, string>> = {
 
 export default function CheckInFlow() {
   const db = useSQLiteContext();
-  const c = useColors();
   const plantId = Number(useLocalSearchParams<{ plantId: string }>().plantId);
   const [stage, setStage] = useState<Stage>({ kind: 'camera' });
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -87,13 +86,10 @@ export default function CheckInFlow() {
 
   if (stage.kind === 'analyzing') {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xl, backgroundColor: c.background }}>
-        <ActivityIndicator size="large" color={c.ai} />
-        <AppText variant="headline">Looking at your plant…</AppText>
-        <AppText color="textSecondary" style={{ textAlign: 'center' }}>
-          Checking it is a plant, which one, and for pests or spots. Runs on your phone.
-        </AppText>
-      </View>
+      <BusyScreen
+        title="Looking at your plant…"
+        text="Checking it is a plant, which one, and for pests or spots. Runs on your phone."
+      />
     );
   }
 

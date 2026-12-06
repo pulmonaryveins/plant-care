@@ -1,8 +1,9 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { PhotoView, PlantImage, STATUS_META, StatusPill } from '@/components/plant';
+import { Bouncy, Sway } from '@/components/motion';
 import { AppText, Card, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
 import { getSettings, latestCheckInDays, listCareLog, listCheckIns, listPlanSteps, listPlants } from '@/db/repo';
 import { useDbQuery } from '@/db/useDbQuery';
@@ -41,25 +42,28 @@ export default function PlantDetailScreen() {
         {data.plants.map((p) => {
           const active = p.id === id;
           return (
-            <Pressable
+            <Bouncy
               key={p.id}
+              scaleTo={0.9}
               onPress={() => !active && router.replace(`/plant/${p.id}`)}
               accessibilityRole="button"
               accessibilityLabel={p.nickname}
               accessibilityState={{ selected: active }}
               style={{ alignItems: 'center', gap: 4, width: 64 }}>
-              <View style={{ borderRadius: radius.pill, borderWidth: 2, borderColor: active ? c.brand : 'transparent', padding: 2 }}>
+              <View style={{ borderRadius: radius.pill, borderWidth: 3, borderColor: active ? c.brand : 'transparent', padding: 2 }}>
                 <PlantImage plant={p} size={52} round />
               </View>
               <AppText variant="caption" numberOfLines={1} color={active ? 'text' : 'textSecondary'}>
                 {p.nickname}
               </AppText>
-            </Pressable>
+            </Bouncy>
           );
         })}
       </ScrollView>
 
-      <PlantImage plant={plant} size="100%" />
+      <Sway degrees={plant.photoFile ? 0.8 : 2}>
+        <PlantImage plant={plant} size="100%" />
+      </Sway>
       <View style={{ gap: space.xs }}>
         <AppText variant="largeTitle" accessibilityRole="header">
           {plant.nickname}
@@ -109,8 +113,8 @@ export default function PlantDetailScreen() {
       </Card>
 
       <View style={{ flexDirection: 'row', gap: space.md }}>
-        <PrimaryButton label="Ask about it" variant="ai" onPress={() => router.push(`/ask?plantId=${plant.id}`)} />
-        <PrimaryButton label="Take photos" accessibilityHint="Starts a photo check-in" onPress={() => router.push({ pathname: '/check-in/[plantId]', params: { plantId: String(plant.id) } })} />
+        <PrimaryButton label="Ask about it" icon="chatbubbles" variant="ai" onPress={() => router.push(`/ask?plantId=${plant.id}`)} />
+        <PrimaryButton label="Take photos" icon="camera" accessibilityHint="Starts a photo check-in" onPress={() => router.push({ pathname: '/check-in/[plantId]', params: { plantId: String(plant.id) } })} />
       </View>
 
       {data.checkIns.length > 0 ? (

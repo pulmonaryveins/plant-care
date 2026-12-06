@@ -1,12 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 
 import { GuidedCamera } from '@/components/GuidedCamera';
 import { goBack } from '@/components/navigation';
 import { PhotoView, PlantImage } from '@/components/plant';
-import { AppText, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
+import { AppText, BusyScreen, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
 import { identifier, type SpeciesMatch } from '@/services/ai';
 import { careSpeciesFor, identifyOnline, ONLINE_ERROR_TEXT, onlineAvailable, type OnlineError, type OnlineResult } from '@/services/ai/plantnet';
 import { allSpecies, getCareProfile } from '@/services/care/careBook';
@@ -14,7 +14,7 @@ import { buildCarePlan, createPlant, type Drainage, type Light } from '@/service
 import { deletePhoto, savePhoto } from '@/services/photos/photoStore';
 import { toDayKey } from '@/services/scheduling/dates';
 import { afterChange, saveSetting, useAppStore } from '@/store/app';
-import { inputText, radius, space, useColors } from '@/theme';
+import { inputText, LIP, radius, space, useColors } from '@/theme';
 
 /** Who produced the suggestions: Pl@ntNet (online), the on-phone model, or nobody (Expo Go / failure). */
 type Source = 'plantnet' | 'local' | 'none';
@@ -130,17 +130,17 @@ export default function AddPlant() {
 
   if (stage.kind === 'identifying') {
     return (
-      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: space.lg, padding: space.xl, backgroundColor: c.background }}>
-        <ActivityIndicator size="large" color={c.ai} />
-        <AppText variant="headline">Recognising your plant…</AppText>
-        <AppText color="textSecondary" style={{ textAlign: 'center' }}>
-          {stage.online
+      <BusyScreen
+        title="Recognising your plant…"
+        progress={stage.online ? null : download}
+        text={
+          stage.online
             ? 'Asking Pl@ntNet, a plant-specialist AI…'
             : download !== null
               ? `First time only: downloading plant recognition (${Math.round(download * 100)}%). Best on Wi-Fi.`
-              : 'Running on your phone. Your photo stays here.'}
-        </AppText>
-      </View>
+              : 'Running on your phone. Your photo stays here.'
+        }
+      />
     );
   }
 
@@ -231,8 +231,10 @@ export default function AddPlant() {
               padding: space.md,
               borderRadius: radius.card,
               backgroundColor: selected ? c.aiSoft : c.surface,
-              borderWidth: selected ? 2 : 1,
+              borderWidth: 2,
               borderColor: selected ? c.ai : c.border,
+              borderBottomWidth: 2 + LIP,
+              borderBottomColor: selected ? c.aiLip : c.surfaceLip,
             }}>
             <PlantImage plant={{ speciesKey: p.key, photoFile: null }} size={52} round />
             <View style={{ flex: 1 }}>

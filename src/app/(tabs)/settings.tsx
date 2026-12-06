@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { confirmAsync, showMessage } from '@/components/dialogs';
+import { ThemePicker } from '@/components/ThemePicker';
 import { AppText, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
 import { DIGEST_TIMES } from '@/config/app';
 import { getSettings } from '@/db/repo';
@@ -144,7 +145,7 @@ export default function SettingsScreen() {
               ))}
             </View>
             <View style={{ flexDirection: 'row' }}>
-              <PrimaryButton label="Add to Calendar" onPress={() => openCalendarReminder(s.digestTime)} />
+              <PrimaryButton label="Add to Calendar" icon="calendar" onPress={() => openCalendarReminder(s.digestTime)} />
             </View>
           </>
         ) : (
@@ -201,6 +202,12 @@ export default function SettingsScreen() {
         </View>
       </Card>
 
+      <Card>
+        <SectionTitle>Colors</SectionTitle>
+        <AppText color="textSecondary">Pick a look for the app. Dark mode follows your phone.</AppText>
+        <ThemePicker value={s.colorTheme} onChange={(name) => saveSetting(db, 'colorTheme', name)} />
+      </Card>
+
       {onlineAvailable ? (
         <Card>
           <SectionTitle>Plant recognition</SectionTitle>
@@ -233,7 +240,7 @@ export default function SettingsScreen() {
 
       <Card tone="brand">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Ionicons name="lock-closed-outline" size={18} color={c.brandText} />
+          <Ionicons name="lock-closed" size={18} color={c.brandText} />
           <AppText variant="headline" color="brandText">
             Stored only on this phone
           </AppText>
@@ -270,6 +277,7 @@ export default function SettingsScreen() {
       <View style={{ flexDirection: 'row' }}>
         <PrimaryButton
           label="Start over"
+          icon="refresh"
           variant="secondary"
           onPress={startOver}
           accessibilityHint="Deletes all data after asking"

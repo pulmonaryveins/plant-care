@@ -57,6 +57,7 @@ Fix every error and warning you introduce before moving on.
 | Symptoms | Hybrid. Photo (CLIP, one-to-one vs "healthy", ≥ 95%): pests, leaf spots/mildew only (what it detects reliably). Quick one-tap questions (`src/services/care/checkInQuestions.ts`): yellow leaves, drooping, brown tips, soil, roots. Both feed `evaluateHealth`. No mock health analysis anywhere. |
 | Chat assistant (online, opt-in) | **Google Gemini** free tier via `api/chat.js` (Interactions API `POST /v1beta/interactions`, header `Api-Revision: 2026-05-20`, models `gemini-3.8-flash` then `gemini-3.5-flash-lite`, key in env `GEMINI_API_KEY`, optional `GEMINI_MODEL`). Safety rules live in the server's system instruction. The app sends the question, last 8 messages and FACTS built by `src/services/assistant/smartChat.ts` (care guide + the user's plants). Pet questions bypass the AI. Any error falls back to the rule-based answer with a note. |
 | Chat assistant (built-in) | Rule-based (`src/services/assistant/rulesAssistant.ts`): keyword intents (pets, symptoms, water, light, repot, feed, today, status, settings, add) answered from the care book + the user's plants, schedule, care log and check-ins, with action buttons. Pet answers come only from the care book and end with the vet line. Messages saved in `chat_messages`. Optional later: an on-device small LLM (WebGPU) layered on top, never for pet-safety facts. |
+| Motion | **react-native-reanimated** (already a dependency; use `.get()`/`.set()` on shared values, the React Compiler lint requires it). Shared helpers in `src/components/motion.tsx`. |
 | Tests | **jest-expo** + **@testing-library/react-native** |
 
 Allowed packages are the ones above plus their required peers. **Ask before adding anything else.**
@@ -103,7 +104,7 @@ co-located *.test.ts           unit tests (never inside src/app/)
 - **plan_steps**: id, plant_id, ord, text, done
 - **care_log**: id, plant_id, date, text (auto-created when tasks are completed or check-ins saved)
 - **chat_messages**: id, date, role (`user|assistant`), text, plant_context, action (JSON)
-- **settings** (key/value): onboarding_done, camera_allowed, notifications_allowed, digest_time, care_days (JSON weekdays), check_in_cadence (`weekly|every3days|daily`), vacation_until
+- **settings** (key/value): onboarding_done, camera_allowed, notifications_allowed, digest_time, care_days (JSON weekdays), check_in_cadence (`weekly|every3days|daily`), vacation_until, online_recognition, smart_chat, color_theme (`meadow|forest|blossom|classic`)
 
 Dates: day-level fields (`next_water_date`, `due_date`, `vacation_until`) are local day keys `YYYY-MM-DD`; event times (`added_at`, check-in/log `date`, `done_at`) are local timestamps `YYYY-MM-DDTHH:mm:ss` (no zone, from `toLocalStamp`), so the first 10 characters are the local day key.
 
@@ -146,12 +147,18 @@ interface CareAssistant   { reply(message: string, ctx: AssistantContext): Promi
 - Better accuracy later: train a houseplant classifier (Colab, transfer learning, TF.js) and swap it in behind the same interface.
 - The app must work fully when recognition fails or is still downloading (fall back to the list).
 
-## 9. Design tokens (from the prototype)
+## 9. Design system: playful nature "game" look (decided 2026-12-06)
 
-Colors (light): background `#F6F7F2`, surface `#FFFFFF`, border `#E4E7DD`, text `#1C2A1E`, secondary text `#5E6858`, brand green `#2F7D4A` (soft `#E3F1E6`, dark text `#24603A`), AI purple `#5145B8` (soft `#ECEAFB`, text `#4B3FB0`), watch amber text `#7D5209` on `#FBF0DC`, attention red text `#9E3522` on `#FBE6E1`. Provide dark variants via `useColorScheme`.
-Type: system font; large title 30 bold, title 20–24 semibold, headline 16 semibold, body 15, caption 12–13; respect the user's font scaling.
-Shapes: card radius 14–16, chips fully rounded, buttons 52pt tall, touch targets ≥ 44pt. Use safe-area insets.
-Plant illustrations are SVGs in `assets/plants/` (render with expo-image). Icons: `@expo/vector-icons` (Ionicons). App icons: `public/icon-*.png`, `public/apple-touch-icon.png`. No emoji in the UI.
+The app should feel like a cozy nature game: illustrated scenery, chunky raised tiles, springy motion, small rewards. Original art only; never copy another app's look.
+
+- **Color themes** live in `src/theme/palettes.ts`: *Sunny meadow* (default), *Deep forest*, *Blossom*, *Classic* (the original flat greens). Each has light + dark; dark follows the phone. Users pick in Settings → Colors (`color_theme`). Always read colors through `useColors()`; never hard-code hex in screens.
+- Tokens per theme: background, surface (+ `surfaceLip`), border, text, textSecondary, brand (+ Lip/Soft/Text, `onBrand`), ai (+ Lip/Soft/Text, `onAi`), sun (+ Soft/Text) for rewards, watch/attention status colors, and scenery (`skyTop`, `skyBottom`, `sunGlow`, `cloud`, `hillBack`, `hillFront`, `flower`, `flower2`).
+- `palettes.test.ts` checks every text/background pair at 4.5:1 in every theme. Add new pairs there when you put text on a new color.
+- Type: **Nunito** on web (variable font, `public/fonts`, OFL), system font on native. Large title 32 black, title 22, headline 17, body 15, caption 13 (bold-ish weights); respect font scaling.
+- Shapes: cards radius 22 with a 2pt border and a 4pt darker bottom "lip" (`LIP`) + soft shadow; chips fully rounded with a lip; buttons are 52pt faces on a 4pt lip that press down; touch targets ≥ 44pt. Use safe-area insets.
+- Scenery: `SceneBackground` (gradient sky, sun or moon, drifting clouds, SVG hills) sits behind every page; Classic stays flat. Plant illustrations stand on a small hill tile (`PlantImage`).
+- Motion: page entrance on every focus (`useFocusEntrance`, also replaces stack animations on web), staggered pop-in of page blocks (`PopIn`), springy presses (`Bouncy`), leaf burst on completing tasks (`LeafBurst`), gentle sway on plants, hopping-leaf loader, animated splash (`SplashIntro`). Everything honors Reduce Motion (`useReducedMotion`), and decorative pieces are hidden from screen readers.
+- Icons: `@expo/vector-icons` (Ionicons), filled variants for emphasis. App icons: `public/icon-*.png`, `public/apple-touch-icon.png`. No emoji in the UI.
 
 ## 10. Rules for Claude Code
 

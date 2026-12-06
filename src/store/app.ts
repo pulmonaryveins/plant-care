@@ -9,6 +9,9 @@ interface AppState {
   settings: Settings;
   /** Bumped after every write so screens using useDbQuery reload. */
   version: number;
+  /** True once the database is open and today's tasks are ready (the splash waits for this). */
+  launched: boolean;
+  setLaunched: () => void;
   setSettings: (s: Settings) => void;
   bump: () => void;
 }
@@ -16,6 +19,8 @@ interface AppState {
 export const useAppStore = create<AppState>((set) => ({
   settings: DEFAULT_SETTINGS,
   version: 0,
+  launched: false,
+  setLaunched: () => set({ launched: true }),
   setSettings: (settings) => set({ settings }),
   bump: () => set((s) => ({ version: s.version + 1 })),
 }));

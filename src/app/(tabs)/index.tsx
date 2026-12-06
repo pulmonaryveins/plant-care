@@ -1,10 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { Pressable, View } from 'react-native';
+import { useEffect, useRef } from 'react';
+import { View } from 'react-native';
 
 import { PlantImage, TaskRow } from '@/components/plant';
-import { AppText, Card, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
+import { Bouncy, LeafBurst, Sway, useBurstTrigger } from '@/components/motion';
+import { AppText, Card, IconBubble, PrimaryButton, ProgressBar, Screen, SectionTitle } from '@/components/ui';
 import { latestCheckInDays, listPlants, listTasksForDay } from '@/db/repo';
 import type { CareTask } from '@/db/types';
 import { useDbQuery } from '@/db/useDbQuery';
@@ -63,26 +65,26 @@ export default function TodayScreen() {
 
       {plants.length === 0 ? (
         <Card>
+          <View style={{ alignItems: 'center', paddingVertical: space.sm }}>
+            <Sway>
+              <IconBubble icon="leaf" size={72} />
+            </Sway>
+          </View>
           <AppText variant="headline">No plants yet</AppText>
           <AppText color="textSecondary">Add your first plant and you will get one simple task a day.</AppText>
           <View style={{ flexDirection: 'row', paddingTop: space.sm }}>
-            <PrimaryButton label="Add a plant" onPress={() => router.push('/add-plant')} />
+            <PrimaryButton label="Add a plant" icon="add" onPress={() => router.push('/add-plant')} />
           </View>
         </Card>
       ) : (
         <>
-          <AppText variant="title" accessibilityLiveRegion="polite">
-            {summary}
-          </AppText>
-          {tasks.length === 0 ? (
-            <AppText color="textSecondary">Nothing to water today. Enjoy your plants.</AppText>
-          ) : null}
+          <DailyGrowth done={tasks.length - open.length} total={tasks.length} summary={summary} />
           <TaskGroup title="Water" tasks={groups.water} names={names} onToggle={toggle} />
           <TaskGroup title="Plan steps" tasks={groups.planSteps} names={names} onToggle={toggle} />
           <TaskGroup title="Other care" tasks={groups.other} names={names} onToggle={toggle} />
           {open.length > 1 ? (
             <View style={{ flexDirection: 'row' }}>
-              <PrimaryButton label="Mark all done" onPress={markAll} />
+              <PrimaryButton label="Mark all done" icon="checkmark-done" onPress={markAll} />
             </View>
           ) : null}
         </>
@@ -91,15 +93,16 @@ export default function TodayScreen() {
       {dueCheckIns.length > 0 ? (
         <Card tone="ai">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-            <Ionicons name="camera-outline" size={20} color={c.aiText} />
+            <IconBubble icon="camera" tone="ai" size={36} />
             <AppText variant="headline" color="aiText">
               Photo check-in due
             </AppText>
           </View>
           <AppText color="aiText">Two quick photos let the app spot problems early.</AppText>
           {dueCheckIns.map((p) => (
-            <Pressable
+            <Bouncy
               key={p.id}
+              scaleTo={0.97}
               onPress={() => router.push({ pathname: '/check-in/[plantId]', params: { plantId: String(p.id) } })}
               accessibilityRole="button"
               accessibilityLabel={`Start check-in for ${p.nickname}`}
@@ -109,11 +112,55 @@ export default function TodayScreen() {
                 {p.nickname}
               </AppText>
               <Ionicons name="chevron-forward" size={18} color={c.aiText} />
-            </Pressable>
+            </Bouncy>
           ))}
         </Card>
       ) : null}
     </Screen>
+  );
+}
+
+type IconName = keyof typeof Ionicons.glyphMap;
+
+/** Growth stage for the day's progress: seed → sprout → leafy → in bloom. */
+function stageFor(fraction: number): { icon: IconName; label: string } {
+  if (fraction >= 1) return { icon: 'flower', label: 'In bloom' };
+  if (fraction >= 0.5) return { icon: 'leaf', label: 'Growing' };
+  if (fraction > 0) return { icon: 'leaf-outline', label: 'Sprouting' };
+  return { icon: 'ellipse', label: 'Seed' };
+}
+
+/** The day as a little plant that grows while tasks get done, with a burst when it blooms. */
+function DailyGrowth({ done, total, summary }: { done: number; total: number; summary: string }) {
+  const fraction = total === 0 ? 1 : done / total;
+  const stage = stageFor(fraction);
+  const [burst, fire] = useBurstTrigger();
+  const wasComplete = useRef(fraction >= 1);
+  useEffect(() => {
+    if (fraction >= 1 && !wasComplete.current && total > 0) fire();
+    wasComplete.current = fraction >= 1;
+  }, [fraction, total, fire]);
+
+  return (
+    <Card tone="sun">
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <View>
+          <Sway>
+            <IconBubble icon={stage.icon} tone={fraction >= 1 ? 'sun' : 'brand'} size={56} />
+          </Sway>
+          <LeafBurst trigger={burst} size={56} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <AppText variant="title" accessibilityLiveRegion="polite">
+            {summary}
+          </AppText>
+          <AppText variant="caption" color="textSecondary">
+            {total === 0 ? 'Nothing to water today. Enjoy your plants.' : `Today's plant: ${stage.label} · ${done} of ${total} done`}
+          </AppText>
+        </View>
+      </View>
+      {total > 0 ? <ProgressBar value={fraction} label={`${done} of ${total} tasks done`} /> : null}
+    </Card>
   );
 }
 
@@ -131,7 +178,10 @@ function TaskGroup({
   if (tasks.length === 0) return null;
   return (
     <Card>
-      <SectionTitle>{title}</SectionTitle>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
+        <IconBubble icon={title === 'Water' ? 'water' : title === 'Plan steps' ? 'clipboard' : 'sparkles'} size={32} />
+        <SectionTitle>{title}</SectionTitle>
+      </View>
       {title === 'Water' ? (
         <AppText variant="caption" color="textSecondary">
           Feel the soil first. Water only if the top is dry; skip it if it is still damp.

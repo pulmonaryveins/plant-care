@@ -1,15 +1,16 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { PlantImage, StatusPill } from '@/components/plant';
+import { Bouncy } from '@/components/motion';
 import { AppText, PrimaryButton, Screen } from '@/components/ui';
 import { latestCheckInDays, listPlants } from '@/db/repo';
 import { useDbQuery } from '@/db/useDbQuery';
 import { checkInDueDate } from '@/services/care/overview';
 import { daysBetween, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
 import { useAppStore } from '@/store/app';
-import { radius, space, useColors } from '@/theme';
+import { LIP, radius, softShadow, space, useColors } from '@/theme';
 
 export default function CheckInPicker() {
   const c = useColors();
@@ -29,7 +30,7 @@ export default function CheckInPicker() {
         <>
           <AppText color="textSecondary">Add a plant first, then check on it here.</AppText>
           <View style={{ flexDirection: 'row' }}>
-            <PrimaryButton label="Add a plant" onPress={() => router.push('/add-plant')} />
+            <PrimaryButton label="Add a plant" icon="add" onPress={() => router.push('/add-plant')} />
           </View>
         </>
       ) : null}
@@ -37,23 +38,28 @@ export default function CheckInPicker() {
         const isDue = daysBetween(due, today) >= 0;
         const when = isDue ? 'Due now' : `Next: ${relativeDayLabel(due, today).toLowerCase()}`;
         return (
-          <Pressable
+          <Bouncy
             key={plant.id}
+            scaleTo={0.97}
             onPress={() => router.push({ pathname: '/check-in/[plantId]', params: { plantId: String(plant.id) } })}
             accessibilityRole="button"
             accessibilityLabel={`${plant.nickname}. ${when}`}
             accessibilityHint="Starts a photo check-in"
-            style={({ pressed }) => ({
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: space.md,
-              padding: space.md,
-              borderRadius: radius.card,
-              backgroundColor: c.surface,
-              borderWidth: 1,
-              borderColor: isDue ? c.ai : c.border,
-              opacity: pressed ? 0.8 : 1,
-            })}>
+            style={[
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                padding: space.md,
+                borderRadius: radius.card,
+                backgroundColor: c.surface,
+                borderWidth: 2,
+                borderColor: isDue ? c.ai : c.border,
+                borderBottomWidth: 2 + LIP,
+                borderBottomColor: isDue ? c.aiLip : c.surfaceLip,
+              },
+              softShadow(),
+            ]}>
             <PlantImage plant={plant} size={56} round />
             <View style={{ flex: 1, gap: 4 }}>
               <AppText variant="headline">{plant.nickname}</AppText>
@@ -63,9 +69,9 @@ export default function CheckInPicker() {
               <AppText variant="caption" color={isDue ? 'aiText' : 'textSecondary'} style={{ fontWeight: isDue ? '600' : '400' }}>
                 {when}
               </AppText>
-              <Ionicons name="camera-outline" size={20} color={isDue ? c.ai : c.textSecondary} />
+              <Ionicons name={isDue ? 'camera' : 'camera-outline'} size={22} color={isDue ? c.ai : c.textSecondary} />
             </View>
-          </Pressable>
+          </Bouncy>
         );
       })}
     </Screen>

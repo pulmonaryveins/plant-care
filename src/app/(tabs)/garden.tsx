@@ -1,18 +1,16 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 
 import { PlantCard } from '@/components/plant';
-import { AppText, Card, Chip, PrimaryButton, Screen } from '@/components/ui';
+import { AppText, Card, Chip, IconBubble, PrimaryButton, Screen } from '@/components/ui';
 import { listPlants } from '@/db/repo';
 import { useDbQuery } from '@/db/useDbQuery';
 import { gardenInsight, needsAttention, nextTaskLabel } from '@/services/care/overview';
 import { toDayKey } from '@/services/scheduling/dates';
-import { space, useColors } from '@/theme';
+import { space } from '@/theme';
 
 export default function GardenScreen() {
-  const c = useColors();
   const { width } = useWindowDimensions();
   const [filter, setFilter] = useState<'all' | 'attention'>('all');
   const today = toDayKey(new Date());
@@ -31,7 +29,7 @@ export default function GardenScreen() {
       subtitle={`${plants.length} ${plants.length === 1 ? 'plant' : 'plants'} · ${attentionCount} need attention`}>
       <Card tone="ai">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Ionicons name="sparkles-outline" size={18} color={c.aiText} />
+          <IconBubble icon="sparkles" tone="ai" size={32} />
           <AppText variant="headline" color="aiText">
             Insight
           </AppText>
@@ -66,7 +64,7 @@ export default function GardenScreen() {
         ))
       )}
       <View style={{ flexDirection: 'row' }}>
-        <PrimaryButton label="Add a plant" onPress={() => router.push('/add-plant')} />
+        <PrimaryButton label="Add a plant" icon="add" onPress={() => router.push('/add-plant')} />
       </View>
     </Screen>
   );

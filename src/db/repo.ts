@@ -4,6 +4,7 @@ import {
   DEFAULT_SETTINGS,
   type CareLogEntry,
   type ChatMessage,
+  type ColorTheme,
   type CareTask,
   type CheckIn,
   type DayKey,
@@ -84,6 +85,8 @@ export async function listCareLog(db: SQLiteDatabase, plantId: number): Promise<
   );
 }
 
+const COLOR_THEMES = ['meadow', 'forest', 'blossom', 'classic'] as const satisfies readonly ColorTheme[];
+
 const SETTING_KEYS: Record<keyof Settings, string> = {
   onboardingDone: 'onboarding_done',
   cameraAllowed: 'camera_allowed',
@@ -94,6 +97,7 @@ const SETTING_KEYS: Record<keyof Settings, string> = {
   vacationUntil: 'vacation_until',
   onlineRecognition: 'online_recognition',
   smartChat: 'smart_chat',
+  colorTheme: 'color_theme',
 };
 
 /** Values are stored as JSON so every type round-trips. */
@@ -103,9 +107,16 @@ export async function getSettings(db: SQLiteDatabase): Promise<Settings> {
   const out = { ...DEFAULT_SETTINGS } as Record<keyof Settings, unknown>;
   for (const [field, column] of Object.entries(SETTING_KEYS) as [keyof Settings, string][]) {
     const raw = stored.get(column);
-    if (raw !== undefined) out[field] = JSON.parse(raw);
+    if (raw === undefined) continue;
+    try {
+      out[field] = JSON.parse(raw);
+    } catch {
+      // A damaged value (e.g. from an edited backup) falls back to the default instead of stopping the app.
+    }
   }
-  return out as unknown as Settings;
+  const settings = out as unknown as Settings;
+  if (!(COLOR_THEMES as readonly string[]).includes(settings.colorTheme)) settings.colorTheme = DEFAULT_SETTINGS.colorTheme;
+  return settings;
 }
 
 export async function setSetting<K extends keyof Settings>(

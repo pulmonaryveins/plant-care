@@ -4,6 +4,7 @@ import { useSQLiteContext } from 'expo-sqlite';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { Sway } from '@/components/motion';
 import { AppText, PrimaryButton, Screen } from '@/components/ui';
 import { APP_NAME } from '@/config/app';
 import { getSettings } from '@/db/repo';
@@ -28,13 +29,15 @@ export default function Welcome() {
   return (
     <Screen>
       <View style={{ alignItems: 'center', paddingTop: space.xl }}>
-        <Image
-          source={require('@/assets/plants/orchid.svg')}
-          style={{ width: 200, height: 200 }}
-          accessibilityIgnoresInvertColors
-        />
+        <Sway degrees={3}>
+          <Image
+            source={require('@/assets/plants/orchid.svg')}
+            style={{ width: 220, height: 220 }}
+            accessibilityIgnoresInvertColors
+          />
+        </Sway>
       </View>
-      <AppText variant="caption" color="brandText" style={{ fontWeight: '600' }}>
+      <AppText variant="caption" color="brandText" style={{ fontWeight: '900', letterSpacing: 1.5 }}>
         {APP_NAME.toUpperCase()}
       </AppText>
       <AppText variant="largeTitle" accessibilityRole="header">
@@ -45,10 +48,10 @@ export default function Welcome() {
       </AppText>
       <View style={{ gap: space.md, paddingTop: space.lg }}>
         <View style={{ flexDirection: 'row' }}>
-          <PrimaryButton label="Get started" onPress={() => router.push('/onboarding/how-it-works')} />
+          <PrimaryButton label="Get started" icon="play" onPress={() => router.push('/onboarding/how-it-works')} />
         </View>
         <View style={{ flexDirection: 'row' }}>
-          <PrimaryButton label="Explore with sample plants" variant="secondary" onPress={explore} disabled={busy} />
+          <PrimaryButton label="Explore with sample plants" icon="leaf" variant="secondary" onPress={explore} disabled={busy} />
         </View>
       </View>
     </Screen>

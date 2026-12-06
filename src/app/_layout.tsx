@@ -3,6 +3,7 @@ import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AppState, Platform, useColorScheme, View } from 'react-native';
 
+import { SplashIntro } from '@/components/SplashIntro';
 import { AppText, PrimaryButton } from '@/components/ui';
 import { DB_NAME } from '@/config/app';
 import { migrate } from '@/db/migrations';
@@ -23,9 +24,12 @@ export default function RootLayout() {
 
   return (
     <ThemeProvider value={navTheme}>
-      <Database>
-        <AppStack />
-      </Database>
+      <View style={{ flex: 1, backgroundColor: c.background }}>
+        <Database>
+          <AppStack />
+        </Database>
+        <SplashIntro />
+      </View>
     </ThemeProvider>
   );
 }
@@ -75,6 +79,7 @@ function Database({ children }: { children: ReactNode }) {
 
 function AppStack() {
   const db = useSQLiteContext();
+  const c = useColors();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -84,7 +89,10 @@ function AppStack() {
       await syncTasks(db, toDayKey(new Date()));
       await afterChange(db);
     };
-    refresh().finally(() => setReady(true));
+    refresh().finally(() => {
+      setReady(true);
+      useAppStore.getState().setLaunched();
+    });
     // Web: ask the browser not to evict our database and photos under storage pressure.
     if (Platform.OS === 'web') void navigator.storage?.persist?.();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh());
@@ -94,9 +102,18 @@ function AppStack() {
   if (!ready) return null;
 
   return (
-    <Stack screenOptions={{ headerShadowVisible: false, headerBackTitle: 'Back' }}>
+    // Native: slide between pages. Web has no native stack animations; each page's own entrance (Screen) plays instead.
+    <Stack
+      screenOptions={{
+        headerShadowVisible: false,
+        headerBackTitle: 'Back',
+        headerStyle: { backgroundColor: c.skyTop },
+        headerTintColor: c.brandText,
+        animation: 'slide_from_right',
+        contentStyle: { backgroundColor: c.background },
+      }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="onboarding" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="plant/[id]" options={{ title: '' }} />
       <Stack.Screen name="check-in/[plantId]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
       <Stack.Screen name="add-plant" options={{ headerShown: false, presentation: 'fullScreenModal' }} />

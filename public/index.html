@@ -10,15 +10,25 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="PlantCare" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#F6F7F2" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#111612" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#B5E2F5" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0B1730" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/favicon.ico" />
+    <!-- Nunito (SIL Open Font License, see /fonts/Nunito-OFL.txt): one variable file for every weight -->
+    <link rel="preload" href="/fonts/Nunito.ttf" as="font" type="font/ttf" crossorigin />
     <style id="expo-reset">
+      @font-face {
+        font-family: 'Nunito';
+        src: url('/fonts/Nunito.ttf') format('truetype');
+        font-weight: 200 1000;
+        font-style: normal;
+        font-display: swap;
+      }
       html, body { height: 100%; }
-      body { overflow: hidden; background: #F6F7F2; }
-      @media (prefers-color-scheme: dark) { body { background: #111612; } }
+      /* Same sky as the default (Sunny meadow) theme, so there is no flash before the splash animation. */
+      body { overflow: hidden; background: linear-gradient(180deg, #B5E2F5, #E6F7EC 70%) fixed; }
+      @media (prefers-color-scheme: dark) { body { background: linear-gradient(180deg, #0B1730, #1B3A45 70%) fixed; } }
       #root { display: flex; height: 100%; flex: 1; }
     </style>
   </head>
