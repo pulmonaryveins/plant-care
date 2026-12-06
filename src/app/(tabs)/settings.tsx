@@ -13,6 +13,7 @@ import { exportBackup, pickBackup, restoreBackup } from '@/services/backup/backu
 import { onVacation } from '@/services/care/overview';
 import { resnapWaterDates } from '@/services/care/tasks';
 import { onlineAvailable } from '@/services/ai/plantnet';
+import { smartChatAvailable } from '@/services/assistant/smartChat';
 import { openCalendarReminder, usesCalendarReminder } from '@/services/notifications/calendar';
 import { requestNotificationPermission } from '@/services/notifications/schedule';
 import { addDays, formatDay, toDayKey } from '@/services/scheduling/dates';
@@ -211,6 +212,21 @@ export default function SettingsScreen() {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
             <Chip label="On this phone" selected={!s.onlineRecognition} onPress={() => saveSetting(db, 'onlineRecognition', false)} />
             <Chip label="Pl@ntNet (online)" selected={s.onlineRecognition} onPress={() => saveSetting(db, 'onlineRecognition', true)} />
+          </View>
+        </Card>
+      ) : null}
+
+      {smartChatAvailable ? (
+        <Card>
+          <SectionTitle>Chat assistant</SectionTitle>
+          <AppText color="textSecondary">
+            {s.smartChat
+              ? 'Google Gemini answers open questions using your plants and the care guide. Questions and plant info are sent to Google, which may use them to improve its products. Pet-safety answers always come from the checked care guide.'
+              : 'Built-in answers: private and offline, but only for common plant-care topics. Google Gemini (free) understands any plant question; your questions and plant info are then sent to Google.'}
+          </AppText>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+            <Chip label="Built-in" selected={!s.smartChat} onPress={() => saveSetting(db, 'smartChat', false)} />
+            <Chip label="Google Gemini (online)" selected={s.smartChat} onPress={() => saveSetting(db, 'smartChat', true)} />
           </View>
         </Card>
       ) : null}

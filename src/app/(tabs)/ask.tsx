@@ -6,7 +6,7 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { confirmAsync } from '@/components/dialogs';
-import { AppText, Chip } from '@/components/ui';
+import { AppText, Card, Chip, PrimaryButton } from '@/components/ui';
 import {
   addChatMessage,
   clearChat,
@@ -18,12 +18,34 @@ import {
 } from '@/db/repo';
 import type { ChatMessage, CheckIn } from '@/db/types';
 import { useDbQuery } from '@/db/useDbQuery';
-import { reply, suggestions, type AssistantAction, type AssistantReply } from '@/services/assistant/rulesAssistant';
+import { reply, suggestions, type AssistantAction, type AssistantContext, type AssistantReply } from '@/services/assistant/rulesAssistant';
+import {
+  askSmart,
+  buildFacts,
+  isPetQuestion,
+  SMART_CHAT_ERROR_TEXT,
+  smartChatAvailable,
+  type SmartChatError,
+} from '@/services/assistant/smartChat';
 import { toDayKey, toLocalStamp } from '@/services/scheduling/dates';
+import { saveSetting, useAppStore } from '@/store/app';
 import { inputText, radius, space, useColors } from '@/theme';
 
 const GREETING =
   'Hi! I know your plants and their care. Ask about watering, light, pets, or problems like yellow leaves or bugs. Pick a plant above to talk about just that one.';
+
+/** What is stored in chat_messages.action: the button, who answered, and a note if the AI was unavailable. */
+interface MessageMeta {
+  button?: AssistantReply['action'];
+  source?: 'rules' | 'gemini';
+  note?: string | null;
+}
+
+function parseMeta(json: string | null): MessageMeta {
+  if (!json) return {};
+  const v = JSON.parse(json);
+  return v && 'label' in v ? { button: v } : v; // older messages stored only the button
+}
 
 function runAction(a: AssistantAction) {
   switch (a.type) {
@@ -54,6 +76,7 @@ export default function AskScreen() {
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
   const scroll = useRef<ScrollViewInstance>(null);
+  const smartOn = useAppStore((st) => st.settings.smartChat) && smartChatAvailable;
 
   useEffect(() => {
     listChatMessages(db).then(setMessages);
@@ -78,15 +101,30 @@ export default function AskScreen() {
     ]);
     const latestCheckIn = new Map<number, CheckIn>();
     for (const ci of checkIns) if (!latestCheckIn.has(ci.plantId)) latestCheckIn.set(ci.plantId, ci);
-    const answer: AssistantReply = reply(text, { plants: allPlants, tasks, latestCheckIn, lastWatered, focusPlantId: focus, today });
+    const ctx: AssistantContext = { plants: allPlants, tasks, latestCheckIn, lastWatered, focusPlantId: focus, today };
+    // The built-in answer always runs: it supplies the action button and is the fallback.
+    const rules: AssistantReply = reply(text, ctx);
 
-    await new Promise((r) => setTimeout(r, 450)); // a short pause reads more naturally than an instant wall of text
+    const meta: MessageMeta = { button: rules.action, source: 'rules' };
+    let answerText = rules.text;
+    if (smartOn && !isPetQuestion(text)) {
+      // Pet safety stays on the ASPCA-checked care guide; everything else can use the AI with the user's facts.
+      try {
+        const history = messages.slice(-8).map((m) => ({ role: m.role, text: m.text }));
+        answerText = await askSmart(text, history, buildFacts(text, ctx));
+        meta.source = 'gemini';
+      } catch (e) {
+        meta.note = SMART_CHAT_ERROR_TEXT[(typeof e === 'string' ? e : 'failed') as SmartChatError] ?? SMART_CHAT_ERROR_TEXT.failed;
+      }
+    } else {
+      await new Promise((r) => setTimeout(r, 450)); // a short pause reads more naturally than an instant wall of text
+    }
     const botMsg = {
       date: toLocalStamp(new Date()),
       role: 'assistant' as const,
-      text: answer.text,
+      text: answerText,
       plantContext: focus,
-      action: answer.action ? JSON.stringify(answer.action) : null,
+      action: JSON.stringify(meta),
     };
     const botId = await addChatMessage(db, botMsg);
     setMessages((m) => [...m, { ...botMsg, id: botId }]);
@@ -133,9 +171,25 @@ export default function AskScreen() {
         onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
         keyboardShouldPersistTaps="handled">
         <Bubble role="assistant" text={GREETING} />
-        {messages.map((m) => (
-          <Bubble key={m.id} role={m.role} text={m.text} action={m.action ? JSON.parse(m.action) : undefined} />
-        ))}
+        {smartChatAvailable && !smartOn ? (
+          <Card tone="ai">
+            <AppText variant="headline" color="aiText">
+              Smarter answers (free)
+            </AppText>
+            <AppText color="aiText">
+              Let Google Gemini answer open questions, using your plants and the care guide. Your questions and plant info are
+              sent to Google, which may use them to improve its products. Pet-safety answers always come from the checked care
+              guide.
+            </AppText>
+            <View style={{ flexDirection: 'row' }}>
+              <PrimaryButton label="Turn on" variant="ai" onPress={() => saveSetting(db, 'smartChat', true)} />
+            </View>
+          </Card>
+        ) : null}
+        {messages.map((m) => {
+          const meta = parseMeta(m.action);
+          return <Bubble key={m.id} role={m.role} text={m.text} action={meta.button} source={meta.source} note={meta.note} />;
+        })}
         {typing ? <Bubble role="assistant" text="…" label="Assistant is typing" /> : null}
 
         {!typing ? (
@@ -213,11 +267,15 @@ function Bubble({
   text,
   action,
   label,
+  source,
+  note,
 }: {
   role: 'user' | 'assistant';
   text: string;
   action?: AssistantReply['action'];
   label?: string;
+  source?: MessageMeta['source'];
+  note?: string | null;
 }) {
   const c = useColors();
   const mine = role === 'user';
@@ -239,6 +297,11 @@ function Bubble({
         }}>
         <AppText style={{ color: mine ? c.onBrand : c.text }}>{text}</AppText>
       </View>
+      {source === 'gemini' || note ? (
+        <AppText variant="caption" color="textSecondary" style={{ maxWidth: '85%' }}>
+          {source === 'gemini' ? 'Answered by Google Gemini using your plant info. Double-check before acting.' : note}
+        </AppText>
+      ) : null}
       {action ? (
         <Pressable
           onPress={() => runAction(action.action)}

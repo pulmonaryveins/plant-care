@@ -38,7 +38,7 @@ export const VET_LINE = 'If your pet ate some, call your vet.';
 
 const has = (text: string, words: string[]) => words.some((w) => new RegExp(`\\b${w}`).test(text));
 // Whole words only, so "petals" or "category" don't count.
-const PET_WORDS = /\b(cats?|dogs?|pets?|toxic|poisonous|poison|pupp\w*|kittens?|safe for|ate|eats?|chew\w*)\b/;
+export const PET_WORDS = /\b(cats?|dogs?|pets?|toxic|poisonous|poison|pupp\w*|kittens?|safe for|ate|eats?|chew\w*)\b/;
 
 // Words that point at a symptom, checked in order.
 const SYMPTOM_WORDS: [Symptom, string[]][] = [
@@ -63,7 +63,7 @@ const SPECIES_ALIASES: [string, CareProfile][] = allSpecies.flatMap((s) => {
   return [...aliases].filter((a) => a.length > 2).map((a) => [a, s] as [string, CareProfile]);
 });
 
-function mentionedPlants(text: string, plants: Plant[]): Plant[] {
+export function mentionedPlants(text: string, plants: Plant[]): Plant[] {
   return plants.filter((p) => {
     if (text.includes(p.nickname.toLowerCase())) return true;
     const sp = getCareProfile(p.speciesKey);
@@ -71,7 +71,7 @@ function mentionedPlants(text: string, plants: Plant[]): Plant[] {
   });
 }
 
-function mentionedSpecies(text: string): CareProfile | null {
+export function mentionedSpecies(text: string): CareProfile | null {
   // Longest alias first so "christmas cactus" beats "cactus".
   const hit = [...SPECIES_ALIASES].sort((a, b) => b[0].length - a[0].length).find(([alias]) => new RegExp(`\\b${alias}`).test(text));
   return hit?.[1] ?? null;
@@ -83,8 +83,11 @@ const nameOf = (p: Plant) => {
 };
 const list = (items: string[]) => (items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`);
 
+/** Lower-case, punctuation-free, space-padded text the keyword rules work on. */
+export const normalize = (message: string) => ` ${message.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ')} `;
+
 export function reply(message: string, ctx: AssistantContext): AssistantReply {
-  const text = ` ${message.toLowerCase().replace(/[^a-z0-9' ]+/g, ' ')} `;
+  const text = normalize(message);
   const focus = ctx.plants.find((p) => p.id === ctx.focusPlantId) ?? null;
   const mentioned = mentionedPlants(text, ctx.plants);
   // Who the question is about: plants named in the message, else the chosen chip.

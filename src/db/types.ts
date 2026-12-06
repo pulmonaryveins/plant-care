@@ -72,6 +72,8 @@ export interface Settings {
   vacationUntil: DayKey | null;
   /** Send plant photos to Pl@ntNet for identification (web only). Off unless the user turns it on. */
   onlineRecognition: boolean;
+  /** Answer open chat questions with Google Gemini (web only). Off unless the user turns it on. */
+  smartChat: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -83,6 +85,7 @@ export const DEFAULT_SETTINGS: Settings = {
   checkInCadence: 'weekly',
   vacationUntil: null,
   onlineRecognition: false,
+  smartChat: false,
 };
 
 export interface ChatMessage {

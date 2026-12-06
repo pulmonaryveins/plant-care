@@ -93,6 +93,7 @@ const SETTING_KEYS: Record<keyof Settings, string> = {
   checkInCadence: 'check_in_cadence',
   vacationUntil: 'vacation_until',
   onlineRecognition: 'online_recognition',
+  smartChat: 'smart_chat',
 };
 
 /** Values are stored as JSON so every type round-trips. */
