@@ -4,6 +4,7 @@ import * as Sharing from 'expo-sharing';
 import type { SQLiteDatabase } from 'expo-sqlite';
 import { Platform } from 'react-native';
 
+import { inTransaction } from '@/db/transaction';
 import { APP_NAME } from '@/config/app';
 import { deleteAllPhotos, readPhotoBase64, writePhotoBase64 } from '@/services/photos/photoStore';
 import { toDayKey, toLocalStamp } from '@/services/scheduling/dates';
@@ -113,7 +114,7 @@ export async function pickBackup(db: SQLiteDatabase): Promise<Backup | null> {
 
 /** Replaces everything on this iPhone with the backup. */
 export async function restoreBackup(db: SQLiteDatabase, backup: Backup): Promise<void> {
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     for (const t of [...TABLES].reverse()) await db.runAsync(`DELETE FROM ${t}`);
     for (const t of TABLES) {
       // Only columns that exist in this schema; names come from SQLite, never from the file.

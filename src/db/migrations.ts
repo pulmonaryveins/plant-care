@@ -1,4 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
+
+import { inTransaction } from '@/db/transaction';
 import { Platform } from 'react-native';
 
 /** Append-only. Never edit a shipped migration; add a new one. Index + 1 = schema version. */
@@ -74,7 +76,7 @@ export async function migrate(db: SQLiteDatabase): Promise<void> {
   const row = await db.getFirstAsync<{ user_version: number }>('PRAGMA user_version');
   const current = row?.user_version ?? 0;
   for (let v = current; v < MIGRATIONS.length; v++) {
-    await db.withTransactionAsync(async () => {
+    await inTransaction(db, async () => {
       await db.execAsync(MIGRATIONS[v]);
       await db.execAsync(`PRAGMA user_version = ${v + 1}`);
     });

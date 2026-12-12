@@ -106,6 +106,8 @@ co-located *.test.ts           unit tests (never inside src/app/)
 - **chat_messages**: id, date, role (`user|assistant`), text, plant_context, action (JSON)
 - **settings** (key/value): onboarding_done, camera_allowed, notifications_allowed, digest_time, care_days (JSON weekdays), check_in_cadence (`weekly|every3days|daily`), vacation_until, online_recognition, smart_chat, color_theme (`forest|sage|mint|classic`)
 
+Transactions: always `inTransaction(db, fn)` from `src/db/transaction.ts`, never `db.withTransactionAsync` (lint enforces it). It queues transactions so quick taps can't overlap; never nest one inside another.
+
 Dates: day-level fields (`next_water_date`, `due_date`, `vacation_until`) are local day keys `YYYY-MM-DD`; event times (`added_at`, check-in/log `date`, `done_at`) are local timestamps `YYYY-MM-DDTHH:mm:ss` (no zone, from `toLocalStamp`), so the first 10 characters are the local day key.
 
 `careBook.json` entry per species: key, commonName, scientificName, category (`tropical|succulent|herb|fern|flowering|orchid`), waterIntervalDays, waterText, lightText, petSafety (`safe|mild|toxic`), petText, notes. Plus `looksLike` (short visual description used for on-phone recognition) and `latin` (scientific names Pl@ntNet may return; include old names, e.g. Sansevieria/Dracaena trifasciata). 24 species now. **After adding or editing species, run `npm run plant-embeddings`** (a test fails otherwise). Category defaults cover unknown species.

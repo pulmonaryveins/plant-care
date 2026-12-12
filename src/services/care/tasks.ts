@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { inTransaction } from '@/db/transaction';
 import { getPlant, getSettings, listPlants } from '@/db/repo';
 import type { CareTask, DayKey, Plant, TaskKind } from '@/db/types';
 import { getCareProfile } from '@/services/care/careBook';
@@ -38,7 +39,7 @@ export async function setTaskDone(db: SQLiteDatabase, task: CareTask, done: bool
   const stamp = toLocalStamp(now);
   const today = toDayKey(now);
   const logText = LOG_TEXT[task.kind](task);
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     await db.runAsync('UPDATE care_tasks SET done_at = ? WHERE id = ?', done ? stamp : null, task.id);
     if (task.kind === 'plan_step' && task.stepIndex !== null) {
       await db.runAsync('UPDATE plan_steps SET done = ? WHERE plant_id = ? AND ord = ?', done ? 1 : 0, task.plantId, task.stepIndex);

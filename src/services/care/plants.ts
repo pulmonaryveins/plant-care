@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { inTransaction } from '@/db/transaction';
 import { listPlanSteps } from '@/db/repo';
 import type { DayKey, Plant } from '@/db/types';
 import type { CareProfile } from '@/services/care/careBook';
@@ -41,7 +42,7 @@ export async function createPlant(
 ): Promise<number> {
   const stamp = toLocalStamp(now);
   let id = 0;
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     const res = await db.runAsync(
       `INSERT INTO plants (nickname, species_key, status, photo_file, added_at, water_interval_days, next_water_date)
        VALUES (?, ?, 'healthy', ?, ?, ?, ?)`,
@@ -99,7 +100,7 @@ export async function saveCheckIn(
   now: Date,
 ): Promise<void> {
   const stamp = toLocalStamp(now);
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     await db.runAsync(
       `INSERT INTO check_ins (plant_id, date, plant_photo_file, root_photo_file, result_status, title, body, confidence,
          symptom_tags, follow_up_answer) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,

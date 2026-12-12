@@ -1,5 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
+import { inTransaction } from '@/db/transaction';
 import sample from '@/data/sampleData.json';
 import { getCareProfile } from '@/services/care/careBook';
 import { addDays } from '@/services/scheduling/dates';
@@ -61,7 +62,7 @@ export function buildSampleRows(today: string, plants: SamplePlant[] = sample.pl
 }
 
 export async function loadSampleData(db: SQLiteDatabase, today: string): Promise<void> {
-  await db.withTransactionAsync(async () => {
+  await inTransaction(db, async () => {
     for (const b of buildSampleRows(today)) {
       const p = b.plant;
       const { lastInsertRowId: id } = await db.runAsync(
