@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-export type LiveStatus = 'starting' | 'live' | 'unavailable';
+/** 'denied' = the user or iOS blocked camera access; 'unavailable' = no camera API or no camera. */
+export type LiveStatus = 'starting' | 'live' | 'denied' | 'unavailable';
 
 /**
  * Live back-camera preview for the browser (getUserMedia; needs HTTPS, which Vercel and localhost give).
@@ -8,6 +9,12 @@ export type LiveStatus = 'starting' | 'live' | 'unavailable';
  * If the camera is blocked or missing, status becomes 'unavailable' and the caller falls back to the
  * iPhone camera sheet (image picker).
  */
+/** iPhone Safari does not always honor autoPlay for a camera stream; start it explicitly. */
+function start(el: HTMLVideoElement, s: MediaStream) {
+  if (el.srcObject !== s) el.srcObject = s;
+  el.play().catch(() => {});
+}
+
 export function useLiveCamera(enabled: boolean) {
   const video = useRef<HTMLVideoElement | null>(null);
   const stream = useRef<MediaStream | null>(null);
@@ -28,10 +35,10 @@ export function useLiveCamera(enabled: boolean) {
           return;
         }
         stream.current = s;
-        if (video.current) video.current.srcObject = s;
+        if (video.current) start(video.current, s);
         setStatus('live');
       })
-      .catch(() => live && setStatus('unavailable'));
+      .catch((e: unknown) => live && setStatus(e instanceof DOMException && (e.name === 'NotAllowedError' || e.name === 'SecurityError') ? 'denied' : 'unavailable'));
     return () => {
       live = false;
       stream.current?.getTracks().forEach((t) => t.stop());
@@ -41,7 +48,7 @@ export function useLiveCamera(enabled: boolean) {
 
   const attach = useCallback((el: HTMLVideoElement | null) => {
     video.current = el;
-    if (el && stream.current) el.srcObject = stream.current;
+    if (el && stream.current) start(el, stream.current);
   }, []);
 
   const capture = useCallback(async (): Promise<string | null> => {

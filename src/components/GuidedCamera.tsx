@@ -48,6 +48,7 @@ export function GuidedCamera({
   const canShoot = WEB || granted;
   // Something real is on screen behind the controls: native camera or the web live preview.
   const onCamera = WEB ? liveStatus === 'live' : granted;
+  const noLive = liveStatus === 'denied' || liveStatus === 'unavailable';
 
   const next = (uri: string | null) => {
     const all = [...uris, uri];
@@ -83,9 +84,9 @@ export function GuidedCamera({
   const mark = onCamera ? ON_CAMERA : c.brand;
 
   return (
-    <View style={{ flex: 1, backgroundColor: WEB && liveStatus === 'unavailable' ? c.background : 'black' }}>
+    <View style={{ flex: 1, backgroundColor: WEB && noLive ? c.background : 'black' }}>
       {WEB ? (
-        liveStatus === 'unavailable' ? (
+        noLive ? (
           <Backdrop />
         ) : (
           <video
@@ -148,7 +149,24 @@ export function GuidedCamera({
           {canShoot ? (
             <>
               <Corners color={mark} />
-              {WEB && liveStatus === 'unavailable' ? <Ionicons name="scan-outline" size={48} color={c.textSecondary} style={{ opacity: 0.4 }} aria-hidden /> : null}
+              {WEB && noLive ? (
+                // No live view here: one tap opens the iPhone camera (Safari only allows that after a tap).
+                <View style={{ alignItems: 'center', gap: space.md, paddingHorizontal: space.lg }}>
+                  <Bouncy
+                    onPress={capture}
+                    accessibilityRole="button"
+                    accessibilityLabel="Open camera"
+                    style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
+                    <Ionicons name="camera" size={38} color={c.onBrand} />
+                  </Bouncy>
+                  <AppText variant="headline">Open camera</AppText>
+                  {liveStatus === 'denied' ? (
+                    <AppText variant="caption" color="textSecondary" style={{ textAlign: 'center' }}>
+                      For the live view here, allow the camera: Settings → Apps → Safari → Camera → Allow, then reopen this page.
+                    </AppText>
+                  ) : null}
+                </View>
+              ) : null}
               {WEB && liveStatus === 'starting' ? (
                 <AppText variant="caption" style={{ color: ON_CAMERA }}>
                   Starting camera…
