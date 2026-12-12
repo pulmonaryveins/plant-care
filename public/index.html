@@ -21,6 +21,9 @@
       body { overflow: hidden; background: #F6F7F5; }
       @media (prefers-color-scheme: dark) { body { background: #111312; } }
       #root { display: flex; height: 100%; flex: 1; }
+      /* Phone-app feel: no visible scroll bars anywhere (scrolling still works). */
+      * { scrollbar-width: none; }
+      *::-webkit-scrollbar { display: none; }
     </style>
   </head>
   <body>
