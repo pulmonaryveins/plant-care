@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -19,19 +19,18 @@ const TABS: { name: string; title: string; icon: IconName; iconActive: IconName 
   { name: 'settings', title: 'Settings', icon: 'person-circle-outline', iconActive: 'person-circle' },
 ];
 
-const GAP = 6;
-const PAD = 8;
+const GAP = 4;
+const PAD = 4;
+/** Every button is the minimum touch size: a compact pill that fits even 320px screens. */
+const size = minTouch;
 
 /**
- * Floating glass pill with round icon buttons, centred above the home indicator.
- * Buttons shrink with the screen so all five fit on the narrowest phones, but never below the 44pt touch size.
+ * Compact floating pill with round icon buttons, centred above the home indicator.
  */
 function GlassTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
   const still = useReducedMotion();
-  const size = Math.max(minTouch, Math.min(56, Math.floor((width - 32 - PAD * 2 - GAP * (TABS.length - 1)) / TABS.length)));
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(insets.bottom, 12), alignItems: 'center' }}>
       <View
@@ -63,7 +62,7 @@ function GlassTabBar({ state, emitter, navigateToTab }: TabBarProps) {
                   transform: [{ scale: pressed && !still ? 0.92 : 1 }],
                 },
               ]}>
-              <Ionicons name={focused ? tab.iconActive : tab.icon} size={Math.round(size * 0.44)} color={focused ? c.onBrand : c.text} />
+              <Ionicons name={focused ? tab.iconActive : tab.icon} size={22} color={focused ? c.onBrand : c.text} />
             </Pressable>
           );
         })}

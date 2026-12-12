@@ -155,13 +155,11 @@ export default function AskScreen() {
         {/* Header + plant context chips */}
         <View style={{ paddingTop: insets.top + space.lg, paddingHorizontal: space.lg, gap: space.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
-            <View style={{ flex: 1, gap: 2 }}>
-              <AppText variant="caption" color="textSecondary">
-                {smartOn ? 'Google Gemini + care guide' : 'Built-in plant helper'}
-              </AppText>
-              <AppText variant="largeTitle" accessibilityRole="header">
+            <View style={{ flex: 1, gap: 4 }}>
+              <AppText variant="largeTitle" accessibilityRole="header" aria-level={1}>
                 Ask
               </AppText>
+              <AppText color="textSecondary">{smartOn ? 'Google Gemini + care guide' : 'Built-in plant helper'}</AppText>
             </View>
             {messages.length ? <IconButton icon="trash-outline" label="Clear chat" onPress={clear} /> : null}
           </View>

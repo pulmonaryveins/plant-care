@@ -65,4 +65,4 @@ export const springs = {
 } as const;
 
 /** Room to leave at the bottom of tab pages so content scrolls clear of the floating tab bar. */
-export const TAB_BAR_SPACE = 112;
+export const TAB_BAR_SPACE = 84;
