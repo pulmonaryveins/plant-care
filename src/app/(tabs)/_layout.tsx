@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useKeyboardOpen } from '@/services/keyboard';
 import { useAppStore } from '@/store/app';
 import { glass, minTouch, useColors } from '@/theme';
 
@@ -31,6 +32,8 @@ function GlassTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const still = useReducedMotion();
+  // While typing, the nav would sit between the text field and the keyboard.
+  if (useKeyboardOpen()) return null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(insets.bottom, 12), alignItems: 'center' }}>
       <View

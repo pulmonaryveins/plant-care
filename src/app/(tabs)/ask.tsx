@@ -30,6 +30,7 @@ import {
   smartChatAvailable,
   type SmartChatError,
 } from '@/services/assistant/smartChat';
+import { useKeyboardOpen } from '@/services/keyboard';
 import { toDayKey, toLocalStamp } from '@/services/scheduling/dates';
 import { saveSetting, useAppStore } from '@/store/app';
 import { glass, hexAlpha, inputText, radius, space, TAB_BAR_SPACE, useColors } from '@/theme';
@@ -142,6 +143,8 @@ export default function AskScreen() {
     setMessages([]);
   };
 
+  const keyboardOpen = useKeyboardOpen();
+  const [focused, setFocused] = useState(false);
   const canSend = !!input.trim() && !typing;
   const focusPlant = plants.find((p) => p.id === focus) ?? null;
 
@@ -181,6 +184,10 @@ export default function AskScreen() {
           contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}
           onContentSizeChange={() => {
             if (messages.length || typing) scroll.current?.scrollToEnd({ animated: !still });
+          }}
+          // The visible area shrinks when the keyboard opens: keep the latest message in view.
+          onLayout={() => {
+            if (messages.length) scroll.current?.scrollToEnd({ animated: false });
           }}
           keyboardShouldPersistTaps="handled">
           <Bubble role="assistant" text={GREETING} />
@@ -233,13 +240,17 @@ export default function AskScreen() {
               alignItems: 'center',
               gap: space.sm,
               marginHorizontal: space.lg,
-              marginBottom: TAB_BAR_SPACE - space.lg + insets.bottom,
+              // Tab bar hides while typing, so the field can sit right on the keyboard.
+              marginBottom: keyboardOpen ? space.sm : TAB_BAR_SPACE - space.lg + insets.bottom,
               padding: 6,
               paddingLeft: space.sm,
               borderRadius: radius.card,
             },
+            focused ? { borderColor: c.brand } : null,
           ]}>
           <TextInput
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             value={input}
             onChangeText={setInput}
             placeholder={focusPlant ? `Ask about ${focusPlant.nickname}…` : 'Ask about your plants…'}
