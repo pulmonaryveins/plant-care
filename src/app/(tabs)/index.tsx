@@ -148,7 +148,7 @@ function Kpis({ plants, done, total }: { plants: Plant[]; done: number; total: n
             accessible
             accessibilityLabel={`${k.label}: ${k.value}`}
             style={{ flex: 1, minWidth: 0, gap: 2, paddingLeft: i === 0 ? 0 : space.md, borderLeftWidth: i === 0 ? 0 : 1, borderLeftColor: c.border }}>
-            <AppText variant="title" numberOfLines={1} style={{ fontSize: 26, fontWeight: '700' }}>
+            <AppText variant="title" numberOfLines={1} style={{ fontSize: 26, lineHeight: 32, fontWeight: '700' }}>
               {k.value}
             </AppText>
             <AppText variant="caption" color="textSecondary" numberOfLines={1}>
@@ -258,7 +258,7 @@ function ChartCard({ title, value, unit, children }: { title: string; value: str
           {title}
         </AppText>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-          <AppText variant="title" style={{ fontSize: 26, fontWeight: '700' }}>
+          <AppText variant="title" style={{ fontSize: 26, lineHeight: 32, fontWeight: '700' }}>
             {value}
           </AppText>
           <AppText variant="caption" color="textSecondary">

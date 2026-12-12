@@ -49,7 +49,7 @@ export function StatusPill({ status }: { status: PlantStatus }) {
 export function PlantImage({ plant, size, round = false }: { plant: Pick<Plant, 'photoFile' | 'speciesKey'>; size: number | '100%'; round?: boolean }) {
   const c = useColors();
   const photo = usePhotoUri(plant.photoFile);
-  const corner = round ? radius.pill : 18;
+  const corner = round ? radius.pill : radius.small;
   const tile = hexAlpha(c.brandSoft, 0.7);
   if (photo) {
     return (
@@ -84,9 +84,9 @@ export function PlantCard({ plant, nextTask, onPress }: { plant: Plant; nextTask
       accessibilityRole="button"
       accessibilityLabel={`${plant.nickname}, ${species}, ${STATUS_META[plant.status].label}. ${nextTask}`}
       accessibilityHint="Opens plant details"
-      style={[glass(c), { flex: 1, padding: space.sm + 2, gap: space.sm, borderRadius: radius.card }]}>
+      style={[glass(c), { flex: 1, padding: space.sm, gap: space.sm, borderRadius: radius.card }]}>
       <PlantImage plant={plant} size="100%" />
-      <View style={{ gap: 4, paddingHorizontal: 4 }}>
+      <View style={{ gap: 4, paddingHorizontal: 4, paddingTop: 2 }}>
         <AppText variant="headline" numberOfLines={1}>
           {plant.nickname}
         </AppText>
@@ -95,16 +95,12 @@ export function PlantCard({ plant, nextTask, onPress }: { plant: Plant; nextTask
         </AppText>
         <StatusPill status={plant.status} />
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: 4 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 4, paddingTop: space.sm, paddingBottom: 4, borderTopWidth: 1, borderTopColor: c.border }}>
         <Ionicons name="water-outline" size={14} color={c.waterText} />
-        <AppText variant="caption" color="textSecondary" style={{ flex: 1 }} numberOfLines={2}>
+        <AppText variant="caption" color="textSecondary" style={{ flex: 1 }} numberOfLines={1}>
           {nextTask}
         </AppText>
-        <View
-          aria-hidden
-          style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="arrow-forward" size={16} color={c.onBrand} />
-        </View>
+        <Ionicons name="chevron-forward" size={16} color={c.textSecondary} />
       </View>
     </Bouncy>
   );
@@ -117,7 +113,7 @@ const KIND_META: Record<CareTask['kind'], { icon: keyof typeof Ionicons.glyphMap
   rotate: { icon: 'sync', fg: 'brandText', bg: 'brandSoft' },
 };
 
-/** One task as a glass row: plant avatar with a task badge, title, and a round check that pops when ticked. */
+/** One task as a card row: plant avatar with a task badge, title, and a round check that pops when ticked. */
 export function TaskRow({ task, plant, onToggle }: { task: CareTask; plant?: Plant; onToggle?: () => void }) {
   const c = useColors();
   const still = useReducedMotion();
@@ -140,9 +136,9 @@ export function TaskRow({ task, plant, onToggle }: { task: CareTask; plant?: Pla
       accessibilityLabel={`${task.title}, ${plant?.nickname ?? ''}`}
       aria-checked={done}
       aria-disabled={!onToggle}
-      style={[glass(c), { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: 20 }]}>
-      <View style={{ width: 48, height: 48 }}>
-        {plant ? <PlantImage plant={plant} size={48} round /> : <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c[k.bg] }} />}
+      style={[glass(c), { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.card }]}>
+      <View style={{ width: 44, height: 44 }}>
+        {plant ? <PlantImage plant={plant} size={44} round /> : <View style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: c[k.bg] }} />}
         <View
           style={{
             position: 'absolute',
@@ -174,9 +170,9 @@ export function TaskRow({ task, plant, onToggle }: { task: CareTask; plant?: Pla
       <Animated.View
         style={[
           {
-            width: 34,
-            height: 34,
-            borderRadius: 17,
+            width: 28,
+            height: 28,
+            borderRadius: 14,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: done ? c.brand : 'transparent',
@@ -185,7 +181,7 @@ export function TaskRow({ task, plant, onToggle }: { task: CareTask; plant?: Pla
           },
           checkStyle,
         ]}>
-        {done ? <Ionicons name="checkmark" size={20} color={c.onBrand} /> : null}
+        {done ? <Ionicons name="checkmark" size={17} color={c.onBrand} /> : null}
       </Animated.View>
     </Bouncy>
   );

@@ -58,7 +58,7 @@ export function Screen({
           contentInsetAdjustmentBehavior="never"
           contentContainerStyle={{ paddingBottom: (inTabs ? TAB_BAR_SPACE : space.xl) + insets.bottom, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
           {hero}
-          <View style={{ padding: space.lg, paddingTop: hero ? space.lg : insets.top + space.lg, gap: space.lg }}>
+          <View style={{ padding: space.lg, paddingTop: hero ? space.lg : insets.top + space.lg, gap: space.xl }}>
             {title ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
                 <View style={{ flex: 1, gap: 4 }}>
@@ -73,7 +73,7 @@ export function Screen({
             ) : null}
             {blocks.map((child, i) => (
               // `gap` keeps fragments spaced like direct children.
-              <PopIn key={isValidElement(child) && child.key != null ? child.key : i} index={i} style={{ gap: space.lg }}>
+              <PopIn key={isValidElement(child) && child.key != null ? child.key : i} index={i} style={{ gap: space.xl }}>
                 {child}
               </PopIn>
             ))}
@@ -91,7 +91,7 @@ export function Card({ children, style, tone }: { children: ReactNode; style?: V
   const c = useColors();
   const tint = tone === 'ai' ? hexAlpha(c.aiSoft, 0.85) : tone === 'brand' ? hexAlpha(c.brandSoft, 0.85) : undefined;
   return (
-    <View style={[glass(c), { borderRadius: radius.card, padding: space.lg, gap: space.sm }, tint ? { backgroundColor: tint } : null, style]}>
+    <View style={[glass(c), { borderRadius: radius.card, padding: space.lg, gap: space.md }, tint ? { backgroundColor: tint } : null, style]}>
       {children}
     </View>
   );
@@ -158,7 +158,7 @@ export function IconBubble({ icon, tone = 'brand', size = 40 }: { icon: IconName
 /** Small icon + text pill (status, tags). Icon and words, so meaning never rests on color alone. */
 export function Pill({ icon, text, fg, bg }: { icon: IconName; text: string; fg: string; bg: string }) {
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: bg }}>
+    <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 4, paddingHorizontal: 8, paddingVertical: 3, borderRadius: radius.tag, backgroundColor: bg }}>
       <Ionicons name={icon} size={13} color={fg} />
       <AppText variant="caption" numberOfLines={1} style={{ flexShrink: 1, color: fg, fontWeight: '600' }}>
         {text}
@@ -200,7 +200,7 @@ export function IconButton({
 }
 
 /**
- * Pill chip. `kind` says what it is to screen readers: 'radio' (one choice of several), 'checkbox' (toggle),
+ * Chip. `kind` says what it is to screen readers: 'radio' (one choice of several), 'checkbox' (toggle),
  * or a plain 'button' (an action). Selected chips also show a checkmark, so selection is not color alone.
  */
 export function Chip({
@@ -232,17 +232,17 @@ export function Chip({
       scaleTo={0.95}
       style={[
         selected ? { backgroundColor: c.brand, borderWidth: 1, borderColor: c.brand } : glass(c),
-        { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.lg, borderRadius: radius.pill },
+        { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.md + 2, borderRadius: radius.small },
       ]}>
-      {shownIcon ? <Ionicons name={shownIcon} size={15} color={selected ? c.onBrand : c.textSecondary} /> : null}
-      <AppText variant="caption" style={{ color: selected ? c.onBrand : c.text, fontWeight: '600' }}>
+      {shownIcon ? <Ionicons name={shownIcon} size={16} color={selected ? c.onBrand : c.textSecondary} /> : null}
+      <AppText style={{ color: selected ? c.onBrand : c.text, fontSize: 14, lineHeight: 20, fontWeight: '500' }}>
         {label}
       </AppText>
     </Bouncy>
   );
 }
 
-/** Pill button. Brand is solid green; `secondary` is a bordered card surface. */
+/** Full-width button. Brand is solid green; `secondary` is a bordered card surface. */
 export function PrimaryButton({
   label,
   onPress,
@@ -275,9 +275,9 @@ export function PrimaryButton({
         look,
         {
           flex: 1,
-          minHeight: 52,
+          minHeight: 48,
           paddingVertical: space.sm,
-          borderRadius: radius.pill,
+          borderRadius: radius.small,
           flexDirection: 'row',
           gap: space.sm,
           alignItems: 'center',
@@ -300,7 +300,7 @@ export function StatTile({ icon, value, label, tone = 'brand' }: { icon: IconNam
   const fg = { brand: c.brandText, water: c.waterText, ai: c.aiText, watch: c.watchText, attention: c.attentionText }[tone];
   const bg = { brand: c.brandSoft, water: c.waterSoft, ai: c.aiSoft, watch: c.watchSoft, attention: c.attentionSoft }[tone];
   return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={[glass(c), { flex: 1, minWidth: 0, borderRadius: 20, padding: space.md, gap: space.sm }]}>
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={[glass(c), { flex: 1, minWidth: 0, borderRadius: radius.card, padding: space.md, gap: space.sm }]}>
       <View aria-hidden style={{ alignSelf: 'flex-end', width: 32, height: 32, borderRadius: 16, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={icon} size={17} color={fg} />
       </View>

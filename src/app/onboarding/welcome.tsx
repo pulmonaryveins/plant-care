@@ -45,10 +45,10 @@ export default function Welcome() {
         </View>
       </View>
       <View style={{ alignItems: 'center', gap: space.sm }}>
-        <AppText variant="largeTitle" color="brandText" style={{ fontSize: 36, letterSpacing: -0.8 }}>
+        <AppText variant="largeTitle" color="brandText" style={{ fontSize: 36, lineHeight: 42, letterSpacing: -0.8 }}>
           {APP_NAME}
         </AppText>
-        <AppText variant="title" accessibilityRole="header" style={{ textAlign: 'center', fontSize: 24, fontWeight: '700' }}>
+        <AppText variant="title" accessibilityRole="header" style={{ textAlign: 'center', fontSize: 24, lineHeight: 30, fontWeight: '700' }}>
           Keep your plants alive, even when you forget
         </AppText>
         <AppText color="textSecondary" style={{ textAlign: 'center' }}>

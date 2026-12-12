@@ -19,7 +19,7 @@ import { adjustConfidence, evaluateHealth, type HealthResult } from '@/services/
 import { deletePhoto, savePhoto } from '@/services/photos/photoStore';
 import { toDayKey } from '@/services/scheduling/dates';
 import { afterChange } from '@/store/app';
-import { glass, hexAlpha, space, useColors } from '@/theme';
+import { glass, hexAlpha, radius, space, useColors } from '@/theme';
 
 type Photos = { plant: string; root: string | null };
 /** What the photo analysis found; null where it can't run (Expo Go) or failed. */
@@ -202,7 +202,7 @@ export default function CheckInFlow() {
         </AppText>
 
         {result.followUp ? (
-          <View style={[glass(c), { borderRadius: 20, padding: space.md, gap: space.sm, backgroundColor: hexAlpha(c.aiSoft, 0.85) }]}>
+          <View style={[glass(c), { borderRadius: radius.small, padding: space.md, gap: space.sm, backgroundColor: hexAlpha(c.aiSoft, 0.85) }]}>
             <AppText variant="headline" color="aiText" accessibilityRole="header">
               {result.followUp.question}
             </AppText>
@@ -263,7 +263,7 @@ function PhotoHero({ photos, label }: { photos: Photos; label: string }) {
         <PhotoView
           name={photos.root}
           label="Roots or soil photo"
-          style={{ position: 'absolute', right: space.lg, bottom: SHEET_OVERLAP + space.md, width: 76, height: 76, borderRadius: 20, borderWidth: 2, borderColor: c.glassBorder }}
+          style={{ position: 'absolute', right: space.lg, bottom: SHEET_OVERLAP + space.md, width: 76, height: 76, borderRadius: radius.small, borderWidth: 2, borderColor: c.glassBorder }}
         />
       ) : null}
     </View>
@@ -276,7 +276,7 @@ const SHEET_OVERLAP = 40;
 function Sheet({ children }: { children: ReactNode }) {
   const c = useColors();
   return (
-    <View style={[glass(c, true), { marginTop: -(SHEET_OVERLAP + space.lg), borderRadius: 28, padding: space.lg, gap: space.sm }]}>
+    <View style={[glass(c, true), { marginTop: -(SHEET_OVERLAP + space.lg), borderRadius: radius.card, padding: space.lg, gap: space.sm }]}>
       {children}
     </View>
   );
@@ -296,7 +296,7 @@ function PhotoFindings({ analysis, speciesKey }: { analysis: Analysis; speciesKe
   const seen = analysis.symptoms.map((s) => SYMPTOM_LABEL[s.tag]).filter(Boolean);
   const looksLike = top && top.confidence >= 0.3 ? getCareProfile(top.speciesKey) : null;
   return (
-    <View style={{ borderRadius: 20, padding: space.md, gap: space.xs, backgroundColor: hexAlpha(c.aiSoft, 0.85) }}>
+    <View style={{ borderRadius: radius.small, padding: space.md, gap: space.xs, backgroundColor: hexAlpha(c.aiSoft, 0.85) }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Ionicons name="scan-outline" size={18} color={c.aiText} />
         <AppText variant="headline" color="aiText">

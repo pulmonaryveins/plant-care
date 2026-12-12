@@ -236,7 +236,7 @@ export default function AskScreen() {
               marginBottom: TAB_BAR_SPACE - space.lg + insets.bottom,
               padding: 6,
               paddingLeft: space.sm,
-              borderRadius: 28,
+              borderRadius: radius.card,
             },
           ]}>
           <TextInput
@@ -311,7 +311,7 @@ function Bubble({
               flexShrink: 1,
               paddingHorizontal: space.md,
               paddingVertical: space.sm + 2,
-              borderRadius: 22,
+              borderRadius: radius.card,
               borderBottomRightRadius: mine ? 6 : 22,
               borderBottomLeftRadius: mine ? 22 : 6,
             },

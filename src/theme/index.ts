@@ -23,11 +23,11 @@ export const font = Platform.select({
 });
 
 export const type = {
-  largeTitle: { fontFamily: font, fontSize: 32, fontWeight: '700', letterSpacing: -0.6 },
-  title: { fontFamily: font, fontSize: 22, fontWeight: '600', letterSpacing: -0.3 },
-  headline: { fontFamily: font, fontSize: 17, fontWeight: '600', letterSpacing: -0.2 },
-  body: { fontFamily: font, fontSize: 16, fontWeight: '400' },
-  caption: { fontFamily: font, fontSize: 13, fontWeight: '400' },
+  largeTitle: { fontFamily: font, fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.5 },
+  title: { fontFamily: font, fontSize: 20, lineHeight: 26, fontWeight: '600', letterSpacing: -0.3 },
+  headline: { fontFamily: font, fontSize: 16, lineHeight: 22, fontWeight: '600', letterSpacing: -0.1 },
+  body: { fontFamily: font, fontSize: 16, lineHeight: 23, fontWeight: '400' },
+  caption: { fontFamily: font, fontSize: 13, lineHeight: 18, fontWeight: '400' },
 } as const;
 
 export type TypeVariant = keyof typeof type;
@@ -36,7 +36,8 @@ export type TypeVariant = keyof typeof type;
 export const inputText = { fontFamily: font, fontSize: 16, fontWeight: '400' } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
-export const radius = { card: 24, small: 14, pill: 999 } as const;
+/** card: cards and sheets; small: tiles, buttons, images inside cards, inputs; tag: status pills. */
+export const radius = { card: 14, small: 10, tag: 6, pill: 999 } as const;
 export const minTouch = 44;
 
 /**

@@ -54,7 +54,7 @@ export default function PlantDetailScreen() {
         <IconButton icon="chatbubble-ellipses-outline" label={`Ask about ${plant.nickname}`} onPress={() => router.push(`/ask?plantId=${plant.id}`)} />
       </View>
 
-      <View style={[glass(c), { borderRadius: 28, padding: space.lg, gap: space.md, overflow: 'hidden' }]}>
+      <View style={[glass(c), { borderRadius: radius.card, padding: space.lg, gap: space.md, overflow: 'hidden' }]}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
           <StatusPill status={plant.status} />
           {plant.location ? <Tag icon="location-outline" text={plant.location} /> : null}
@@ -92,7 +92,7 @@ export default function PlantDetailScreen() {
                 aria-selected={active}
                 style={[
                   glass(c),
-                  { width: 56, height: 56, borderRadius: 18, padding: 3 },
+                  { width: 56, height: 56, borderRadius: radius.small, padding: 3 },
                   active ? { borderWidth: 2, borderColor: c.brandText } : null,
                 ]}>
                 <PlantImage plant={p} size="100%" />
