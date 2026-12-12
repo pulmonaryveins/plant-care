@@ -128,7 +128,6 @@ function AppStack() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false, animation: 'fade' }} />
       <Stack.Screen name="plant/[id]" options={{ headerShown: false }} />
-      <Stack.Screen name="calendar" options={{ headerShown: false }} />
       <Stack.Screen name="check-in/[plantId]" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
       <Stack.Screen name="add-plant" options={{ headerShown: false, presentation: 'fullScreenModal' }} />
     </Stack>

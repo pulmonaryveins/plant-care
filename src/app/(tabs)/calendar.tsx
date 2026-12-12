@@ -4,9 +4,9 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
 import { Bouncy } from '@/components/motion';
-import { goBack } from '@/components/navigation';
 import { PlantImage } from '@/components/plant';
-import { AppText, Card, IconButton, Pill, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
+import { WeatherPanel } from '@/components/WeatherPanel';
+import { AppText, Card, IconButton, Pill, Screen, SectionTitle, Segmented } from '@/components/ui';
 import { APP_NAME } from '@/config/app';
 import { latestCheckInDays, listCareLogBetween, listPlants } from '@/db/repo';
 import type { CareLogEntry, DayKey, Plant } from '@/db/types';
@@ -24,13 +24,17 @@ const EXPORT_WEEKS = 8;
 const longDay = (day: DayKey) => fromDayKey(day).toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
-/** Month view of upcoming care (projected like Today schedules it) and what was done on past days. */
+/**
+ * Calendar tab with two sections: the care calendar (month view of upcoming care, projected like Today
+ * schedules it, plus what was done on past days) and the weather forecast with plant tips.
+ */
 export default function CalendarScreen() {
   const c = useColors();
   const settings = useAppStore((s) => s.settings);
   const today = toDayKey(new Date());
   const [month, setMonth] = useState(() => shiftMonth(today, 0));
   const [selected, setSelected] = useState(today);
+  const [tab, setTab] = useState<'calendar' | 'weather'>('calendar');
   const grid = monthGrid(month);
   const gridEnd = grid[grid.length - 1];
   const exportEnd = addDays(today, EXPORT_WEEKS * 7 - 1);
@@ -41,11 +45,28 @@ export default function CalendarScreen() {
     log: await listCareLogBetween(d, grid[0], today),
   }));
 
-  const back = <IconButton icon="arrow-back" label="Back" onPress={goBack} />;
+  const tabs = (
+    <Segmented
+      value={tab}
+      onChange={setTab}
+      options={[
+        { value: 'calendar', label: 'Calendar', icon: 'calendar-outline' },
+        { value: 'weather', label: 'Weather', icon: 'partly-sunny-outline' },
+      ]}
+    />
+  );
+  if (tab === 'weather') {
+    return (
+      <Screen title="Calendar" subtitle="Weather near you, and what it means for your plants">
+        {tabs}
+        <WeatherPanel />
+      </Screen>
+    );
+  }
   if (!data) {
     return (
-      <Screen title="Calendar" action={back}>
-        {null}
+      <Screen title="Calendar" subtitle="What each plant needs, day by day">
+        {tabs}
       </Screen>
     );
   }
@@ -80,7 +101,8 @@ export default function CalendarScreen() {
     .join(' · ');
 
   return (
-    <Screen title="Calendar" subtitle="What each plant needs, day by day" action={back}>
+    <Screen title="Calendar" subtitle="What each plant needs, day by day">
+      {tabs}
       <Card style={{ gap: space.md }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
           <AppText variant="headline" accessibilityRole="header" aria-level={2} style={{ flex: 1, fontSize: 18 }}>
@@ -123,6 +145,28 @@ export default function CalendarScreen() {
         </View>
       </Card>
 
+      {usesCalendarReminder && plants.length ? (
+        <Bouncy
+          onPress={exportToCalendar}
+          accessibilityRole="button"
+          accessibilityLabel="Sync to iPhone Calendar"
+          accessibilityHint={`Adds the next ${EXPORT_WEEKS} weeks of care to your Calendar with an alert at ${settings.digestTime}`}
+          scaleTo={0.98}>
+          <Card style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md }}>
+            <View style={{ width: 40, height: 40, borderRadius: 10, backgroundColor: c.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
+              <Ionicons name="notifications-outline" size={20} color={c.brandText} />
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <AppText variant="headline">Sync to iPhone Calendar</AppText>
+              <AppText variant="caption" color="textSecondary">
+                Next {EXPORT_WEEKS} weeks, alerts at {settings.digestTime}. Made on this phone. Sync again after changes.
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
+          </Card>
+        </Bouncy>
+      ) : null}
+
       <View style={{ gap: space.md }}>
         <SectionTitle caption={summary || (daysBetween(today, selected) < 0 ? 'Nothing logged' : 'Nothing due')}>
           {selected === today ? `Today, ${fromDayKey(selected).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : longDay(selected)}
@@ -153,23 +197,6 @@ export default function CalendarScreen() {
         ) : null}
       </View>
 
-      {usesCalendarReminder && plants.length ? (
-        <Card style={{ gap: space.md }}>
-          <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
-            <Ionicons name="calendar-outline" size={22} color={c.brandText} style={{ marginTop: 1 }} />
-            <View style={{ flex: 1, gap: 2 }}>
-              <AppText variant="headline">Add to iPhone Calendar</AppText>
-              <AppText variant="caption" color="textSecondary">
-                The next {EXPORT_WEEKS} weeks, one event per care day at {settings.digestTime} listing which plants need you. Made on this
-                phone; nothing is uploaded. Add it again after your schedule changes.
-              </AppText>
-            </View>
-          </View>
-          <View style={{ flexDirection: 'row' }}>
-            <PrimaryButton label="Add to Calendar" icon="add" variant="secondary" onPress={exportToCalendar} />
-          </View>
-        </Card>
-      ) : null}
     </Screen>
   );
 }

@@ -15,14 +15,15 @@ type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>
 const TABS: { name: string; title: string; icon: IconName; iconActive: IconName }[] = [
   { name: 'index', title: 'Today', icon: 'home-outline', iconActive: 'home' },
   { name: 'garden', title: 'Garden', icon: 'leaf-outline', iconActive: 'leaf' },
+  { name: 'calendar', title: 'Calendar', icon: 'calendar-outline', iconActive: 'calendar' },
   { name: 'check-in', title: 'Check-in', icon: 'scan-outline', iconActive: 'scan' },
   { name: 'ask', title: 'Ask', icon: 'chatbubble-ellipses-outline', iconActive: 'chatbubble-ellipses' },
-  { name: 'settings', title: 'Settings', icon: 'person-circle-outline', iconActive: 'person-circle' },
+  { name: 'settings', title: 'Settings', icon: 'settings-outline', iconActive: 'settings' },
 ];
 
 const GAP = 4;
 const PAD = 4;
-/** Every button is the minimum touch size: a compact pill that fits even 320px screens. */
+/** Every button is the minimum touch size: six fit in a compact pill (292pt) even on 320px screens. */
 const size = minTouch;
 
 /**

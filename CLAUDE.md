@@ -12,7 +12,7 @@ The app covers **all common houseplants**, not only orchids.
 Core promise: **"Take a photo, get one simple task a day."**
 
 Three non‑negotiables:
-1. **All user data stays on the device.** No accounts, no backend, no analytics. Photos never leave the phone. The only network traffic is static files: the app itself (Vercel), the recognition model (Hugging Face CDN) and its runtime, all cached after first use. Never send user data anywhere. **One opt-in exception (decided 2026-12-06):** with *Pl@ntNet* recognition switched on (Settings, or "Use Pl@ntNet" on Add plant), the photo of a new plant is sent through our Vercel function `api/identify.js` to Pl@ntNet. Second opt-in exception: with *Smart answers* on (Settings → Chat assistant, or "Turn on" in Ask), chat questions plus a text summary of the user's plants go through `api/chat.js` to Google Gemini (free tier; Google may use free-tier content to improve its products). Pet-safety questions are never sent. Nothing else ever leaves the device.
+1. **All user data stays on the device.** No accounts, no backend, no analytics. Photos never leave the phone. The only network traffic is static files: the app itself (Vercel), the recognition model (Hugging Face CDN) and its runtime, all cached after first use. Never send user data anywhere. **One opt-in exception (decided 2026-12-06):** with *Pl@ntNet* recognition switched on (Settings, or "Use Pl@ntNet" on Add plant), the photo of a new plant is sent through our Vercel function `api/identify.js` to Pl@ntNet. Second opt-in exception: with *Smart answers* on (Settings → Chat assistant, or "Turn on" in Ask), chat questions plus a text summary of the user's plants go through `api/chat.js` to Google Gemini (free tier; Google may use free-tier content to improve its products). Pet-safety questions are never sent. Third opt-in exception (decided 2026-12-12): with *Weather* on (Calendar → Weather → "Use my location"), the location rounded to ~10 km is sent straight from the phone to Open-Meteo (free, no key, CORS) for a 7-day forecast; no plant data. Nothing else ever leaves the device.
 2. **AI runs on-device.** Plant identification, photo health checks and the chat assistant all run locally.
 3. **Minimum effort for the user.** One daily reminder, one tap to mark tasks done, the app does the thinking.
 
@@ -47,7 +47,7 @@ Fix every error and warning you introduce before moving on.
 | Navigation | **Expo Router** (file-based), JS bottom tabs (`Tabs`) |
 | State | React hooks + **Zustand** for app state; data lives in SQLite |
 | Persistence | **expo-sqlite** (WebAssembly + OPFS on web) with a small typed repository layer and versioned migrations (`PRAGMA user_version`) |
-| Photos | Web: **expo-image-picker** (opens the iPhone camera), stored shrunk to 1280 px in **IndexedDB** (`photoStore.web.ts`). Native: **expo-camera** + **expo-file-system**. DB stores file names only. **expo-image** for display. |
+| Photos | Web: live back-camera preview in the guided camera via `getUserMedia` (`src/components/liveCamera.web.ts`), falling back to **expo-image-picker** (the iPhone camera sheet) when blocked; stored shrunk to 1280 px in **IndexedDB** (`photoStore.web.ts`). Native: **expo-camera** + **expo-file-system**. DB stores file names only. **expo-image** for display. |
 | Reminders | Web: a repeating Calendar event (static `.ics` files in `public/reminders/`, one per `DIGEST_TIMES`). Native: **expo-notifications** local digest. |
 | Backup | Export/import one `.plantbackup` JSON file (photos embedded as base64) via **expo-sharing** + **expo-document-picker**. Not a zip, to avoid an extra package. |
 | Care knowledge | Bundled `careBook.json` + a TypeScript rules engine |
@@ -71,22 +71,22 @@ src/
   app/                         Expo Router routes (only routes in here)
     _layout.tsx                root: DB init, onboarding gate, theme
     onboarding/                welcome, how-it-works, permissions, ready
-    (tabs)/_layout.tsx         Today · Garden · Check-in · Ask · Settings
+    (tabs)/_layout.tsx         Today · Garden · Calendar · Check-in · Ask · Settings
     (tabs)/index.tsx           Today
     (tabs)/garden.tsx
+    (tabs)/calendar.tsx        Calendar | Weather sub-tabs
     (tabs)/check-in.tsx        pick a plant
     (tabs)/ask.tsx
     (tabs)/settings.tsx
     plant/[id].tsx             plant detail
     check-in/[plantId].tsx     guided camera → analyzing → result
     add-plant.tsx              camera → identify → confirm
-    calendar.tsx               month calendar of care + Add to iPhone Calendar
   config/                      app name, constants
   theme/                       tokens (light/dark), typography, spacing
   components/                  StatusPill, TaskRow, PlantCard, Chip, PrimaryButton, ...
   db/                          schema, migrations, repositories
   services/
-    photos/  scheduling/  notifications/  backup/  care/
+    photos/  scheduling/  notifications/  backup/  care/  weather/
     ai/                        interfaces + mock / tflite / foundation-models implementations
   store/                       Zustand stores
   data/                        careBook.json, sampleData.json
@@ -105,7 +105,7 @@ co-located *.test.ts           unit tests (never inside src/app/)
 - **plan_steps**: id, plant_id, ord, text, done
 - **care_log**: id, plant_id, date, text (auto-created when tasks are completed or check-ins saved)
 - **chat_messages**: id, date, role (`user|assistant`), text, plant_context, action (JSON)
-- **settings** (key/value): onboarding_done, camera_allowed, notifications_allowed, digest_time, care_days (JSON weekdays), check_in_cadence (`weekly|every3days|daily`), vacation_until, online_recognition, smart_chat, color_theme (`forest|sage|mint|classic`)
+- **settings** (key/value): onboarding_done, camera_allowed, notifications_allowed, digest_time, care_days (JSON weekdays), check_in_cadence (`weekly|every3days|daily`), vacation_until, online_recognition, smart_chat, appearance (`system|light|dark`), weather_location (`{lat, lon}` rounded, or null = weather off)
 
 Transactions: always `inTransaction(db, fn)` from `src/db/transaction.ts`, never `db.withTransactionAsync` (lint enforces it). It queues transactions so quick taps can't overlap; never nest one inside another.
 
@@ -115,7 +115,7 @@ Dates: day-level fields (`next_water_date`, `due_date`, `vacation_until`) are lo
 
 ## 6. Screens and flows (match the prototype)
 
-Bottom tabs: **Today · Garden · Check-in · Ask · Settings**. Today is the default tab.
+Bottom tabs: **Today · Garden · Calendar · Check-in · Ask · Settings** (Settings uses the gear icon). Today is the default tab.
 
 1. **Onboarding** (first launch only): Welcome ("Keep your plants alive, even when you forget", buttons *Get started* / *Explore with sample plants*) → How it works (3 steps) → Permissions (Camera, Notifications + reminder time chips) → Add first plant (camera, *Skip* allowed) → Care plan ready (water schedule, reminder, first check-in) → Today.
    *Explore with sample plants* loads `sampleData.json` (6 plants with history) for demos.
@@ -125,7 +125,7 @@ Bottom tabs: **Today · Garden · Check-in · Ask · Settings**. Today is the de
 5. **Check-in**: pick a plant → guided camera (photo 1: whole plant, photo 2: roots or soil; progress dots) → analyzing ("Running on your iPhone…") → result (status, confidence, title, explanation, optional follow-up question chips that adjust confidence, numbered steps) → *Add steps to Today* or *Done*; *Retake photos*.
 6. **Add plant**: camera → identifying → "Is this your plant?" (AI match + confidence, *Show the next match*, light chips, drainage chips) → *Create care plan* → Garden (or Care plan ready during onboarding).
 7. **Ask** (chat): context chips (All plants + each plant), greeting, message bubbles, assistant messages may carry an action button (*Open Today*, *Check Aloe vera*, *Open Settings*, *Add a plant*), suggestion chips, text input + send, typing indicator, keyboard-avoiding layout.
-8. **Calendar** (`/calendar`, from Today's Calendar tile and Overview link): month grid with markers per day (water = filled dot, check-in = ring, done = grey dot), tap a day to list each plant's care (one row per plant, Overdue tag) or, for past days, what was logged. Future days come from `projectCare` in `src/services/care/calendar.ts` (same rules as Today: intervals, care-day snapping, check-in cadence by status). *Add to iPhone Calendar* (web) builds an `.ics` on the phone for the next 8 weeks (one event per care day at the digest time, alert at start) and hands it to Safari; nothing is uploaded. It is a copy, so re-add after the schedule changes.
+8. **Calendar** tab (also Today's Calendar tile and Overview link), with a *Calendar | Weather* segmented control. Calendar: month grid with markers per day (water = filled dot, check-in = ring, done = grey dot), tap a day to list each plant's care (one row per plant, Overdue tag) or, for past days, what was logged. Future days come from `projectCare` in `src/services/care/calendar.ts` (same rules as Today: intervals, care-day snapping, check-in cadence by status). *Add to iPhone Calendar* (web) builds an `.ics` on the phone for the next 8 weeks (one event per care day at the digest time, alert at start) and hands it to Safari; nothing is uploaded. It is a copy, so re-add after the schedule changes (shown as "Sync to iPhone Calendar" under the month grid). Weather (`src/components/WeatherPanel.tsx`, `src/services/weather/weather.ts`): opt-in card, then current conditions, up to 4 plain indoor-plant tips from the next 3 days (heat, cold, dry air, grey days, strong sun), 7-day list, Open-Meteo attribution and *Turn off weather*. °F for US locales.
 9. **Settings**: care days (multi-select weekdays), photo check-in cadence, daily digest time, vacation mode, privacy note ("Stored only on this iPhone"), export / import backup, start over.
 
 ## 7. Core logic rules

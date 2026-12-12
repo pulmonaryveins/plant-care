@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View, type TextProps, t
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { glass, hexAlpha, minTouch, radius, space, springs, TAB_BAR_SPACE, type, useColors, type Colors, type TypeVariant } from '@/theme';
+import { glass, hexAlpha, minTouch, radius, space, springs, TAB_BAR_SPACE, type, useColors, useIsDark, type Colors, type TypeVariant } from '@/theme';
 import { Backdrop } from './Backdrop';
 import { Bouncy, PopIn, useFocusEntrance } from './motion';
 
@@ -93,6 +93,35 @@ export function Card({ children, style, tone }: { children: ReactNode; style?: V
   return (
     <View style={[glass(c), { borderRadius: radius.card, padding: space.lg, gap: space.md }, tint ? { backgroundColor: tint } : null, style]}>
       {children}
+    </View>
+  );
+}
+
+/** Two or three page sections side by side (e.g. Calendar | Weather). A tab list for screen readers. */
+export function Segmented<T extends string>({ value, options, onChange }: { value: T; options: { value: T; label: string; icon?: IconName }[]; onChange: (v: T) => void }) {
+  const c = useColors();
+  const dark = useIsDark();
+  return (
+    <View accessibilityRole="tablist" style={{ flexDirection: 'row', padding: 3, gap: 3, borderRadius: radius.small + 3, backgroundColor: hexAlpha(c.textSecondary, 0.12) }}>
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <Pressable
+            key={o.value}
+            onPress={() => onChange(o.value)}
+            accessibilityRole="tab"
+            accessibilityLabel={o.label}
+            aria-selected={on}
+            style={[
+              { flex: 1, minHeight: 40, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', borderRadius: radius.small },
+              // Dark surface is close to the track color, so the selected segment gets a light wash instead.
+              on ? { backgroundColor: dark ? hexAlpha(c.text, 0.14) : c.surface, boxShadow: c.shadow } : null,
+            ]}>
+            {o.icon ? <Ionicons name={o.icon} size={16} color={on ? c.text : c.textSecondary} /> : null}
+            <AppText style={{ fontSize: 14, lineHeight: 20, fontWeight: on ? '600' : '500', color: on ? c.text : c.textSecondary }}>{o.label}</AppText>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }

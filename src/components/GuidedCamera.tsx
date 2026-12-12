@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { glass, hexAlpha, radius, space, useColors } from '@/theme';
 import { Backdrop } from './Backdrop';
+import { useLiveCamera } from './liveCamera';
 import { Bouncy } from './motion';
 import { AppText, IconButton, PrimaryButton } from './ui';
 
@@ -23,7 +24,8 @@ const ON_CAMERA = 'rgba(255,255,255,0.92)';
 /**
  * Walks through one or more photos. Returns a uri per shot (null when an optional shot is skipped).
  * Scan-screen look: round glass buttons, corner focus marks, the instruction in a glass toast.
- * Web uses Safari's own camera (file input with capture), which is more reliable than a live preview.
+ * Web shows the live back camera in the frame (getUserMedia) and grabs the frame on the shutter; if the camera
+ * is blocked or missing it falls back to Safari's own camera sheet (image picker).
  */
 export function GuidedCamera({
   shots,
@@ -40,9 +42,12 @@ export function GuidedCamera({
   const [permission, requestPermission] = useCameraPermissions();
   const [uris, setUris] = useState<(string | null)[]>([]);
   const [busy, setBusy] = useState(false);
+  const { attach: attachVideo, capture: captureFrame, status: liveStatus } = useLiveCamera(WEB);
   const shot = shots[uris.length];
   const granted = permission?.granted ?? false;
   const canShoot = WEB || granted;
+  // Something real is on screen behind the controls: native camera or the web live preview.
+  const onCamera = WEB ? liveStatus === 'live' : granted;
 
   const next = (uri: string | null) => {
     const all = [...uris, uri];
@@ -55,8 +60,12 @@ export function GuidedCamera({
     setBusy(true);
     try {
       if (WEB) {
-        const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
-        if (!r.canceled) next(r.assets[0].uri);
+        const frame = liveStatus === 'live' ? await captureFrame() : null;
+        if (frame) next(frame);
+        else {
+          const r = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 });
+          if (!r.canceled) next(r.assets[0].uri);
+        }
       } else {
         const pic = await camera.current?.takePictureAsync({ quality: 0.7 });
         if (pic) next(pic.uri);
@@ -71,11 +80,26 @@ export function GuidedCamera({
     if (!r.canceled) next(r.assets[0].uri);
   };
 
-  const mark = WEB ? c.brand : ON_CAMERA;
+  const mark = onCamera ? ON_CAMERA : c.brand;
 
   return (
-    <View style={{ flex: 1, backgroundColor: WEB ? c.background : 'black' }}>
-      {WEB ? <Backdrop /> : granted ? <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" /> : null}
+    <View style={{ flex: 1, backgroundColor: WEB && liveStatus === 'unavailable' ? c.background : 'black' }}>
+      {WEB ? (
+        liveStatus === 'unavailable' ? (
+          <Backdrop />
+        ) : (
+          <video
+            ref={attachVideo}
+            autoPlay
+            playsInline
+            muted
+            aria-hidden
+            style={{ position: 'absolute', top: 0, left: 0, width: '100%', height: '100%', objectFit: 'cover' }}
+          />
+        )
+      ) : granted ? (
+        <CameraView ref={camera} style={StyleSheet.absoluteFill} facing="back" />
+      ) : null}
 
       <View
         style={{
@@ -114,7 +138,7 @@ export function GuidedCamera({
                 {shot.title}
               </AppText>
             </View>
-            <AppText variant="caption" color={WEB ? 'textSecondary' : undefined} style={[{ textAlign: 'center', paddingHorizontal: space.sm }, WEB ? null : { color: ON_CAMERA }]}>
+            <AppText variant="caption" color={onCamera ? undefined : 'textSecondary'} style={[{ textAlign: 'center', paddingHorizontal: space.sm }, onCamera ? { color: ON_CAMERA, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 3, textShadowOffset: { width: 0, height: 1 } } : null]}>
               {shot.hint}
             </AppText>
           </View>
@@ -124,7 +148,12 @@ export function GuidedCamera({
           {canShoot ? (
             <>
               <Corners color={mark} />
-              {WEB ? <Ionicons name="scan-outline" size={48} color={c.textSecondary} style={{ opacity: 0.4 }} aria-hidden /> : null}
+              {WEB && liveStatus === 'unavailable' ? <Ionicons name="scan-outline" size={48} color={c.textSecondary} style={{ opacity: 0.4 }} aria-hidden /> : null}
+              {WEB && liveStatus === 'starting' ? (
+                <AppText variant="caption" style={{ color: ON_CAMERA }}>
+                  Starting camera…
+                </AppText>
+              ) : null}
             </>
           ) : (
             <View style={[glass(c, true), { borderRadius: radius.card, padding: space.lg, gap: space.md, alignSelf: 'stretch' }]}>

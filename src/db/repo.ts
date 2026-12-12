@@ -98,6 +98,7 @@ const SETTING_KEYS: Record<keyof Settings, string> = {
   onlineRecognition: 'online_recognition',
   smartChat: 'smart_chat',
   appearance: 'appearance',
+  weatherLocation: 'weather_location',
 };
 
 /** Values are stored as JSON so every type round-trips. */

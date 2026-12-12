@@ -77,6 +77,8 @@ export interface Settings {
   smartChat: boolean;
   /** Light or dark look; 'system' follows the phone. */
   appearance: Appearance;
+  /** Approximate spot (rounded to ~10 km) for the weather forecast, sent to Open-Meteo. Null = weather off. */
+  weatherLocation: { lat: number; lon: number } | null;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -90,6 +92,7 @@ export const DEFAULT_SETTINGS: Settings = {
   onlineRecognition: false,
   smartChat: false,
   appearance: 'system',
+  weatherLocation: null,
 };
 
 export interface ChatMessage {
