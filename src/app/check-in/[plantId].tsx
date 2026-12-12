@@ -1,13 +1,14 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { View } from 'react-native';
 
 import { GuidedCamera } from '@/components/GuidedCamera';
 import { goBack } from '@/components/navigation';
 import { PhotoView, StatusPill } from '@/components/plant';
-import { AppText, BusyScreen, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
+import { AppText, BusyScreen, Card, Chip, IconButton, PrimaryButton, Screen, SectionTitle, StatTile } from '@/components/ui';
 import { getPlant } from '@/db/repo';
 import type { Plant } from '@/db/types';
 import { identifier, type IdentifyResult } from '@/services/ai';
@@ -18,7 +19,7 @@ import { adjustConfidence, evaluateHealth, type HealthResult } from '@/services/
 import { deletePhoto, savePhoto } from '@/services/photos/photoStore';
 import { toDayKey } from '@/services/scheduling/dates';
 import { afterChange } from '@/store/app';
-import { radius, space, useColors } from '@/theme';
+import { glass, hexAlpha, space, useColors } from '@/theme';
 
 type Photos = { plant: string; root: string | null };
 /** What the photo analysis found; null where it can't run (Expo Go) or failed. */
@@ -42,6 +43,7 @@ const SYMPTOM_LABEL: Partial<Record<string, string>> = {
 
 export default function CheckInFlow() {
   const db = useSQLiteContext();
+  const c = useColors();
   const plantId = Number(useLocalSearchParams<{ plantId: string }>().plantId);
   const [stage, setStage] = useState<Stage>({ kind: 'camera' });
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -95,19 +97,26 @@ export default function CheckInFlow() {
 
   if (stage.kind === 'notPlant') {
     return (
-      <Screen title="That doesn't look like a plant">
-        <PhotoView name={stage.photos.plant} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.card }} label="Your photo" />
-        <AppText color="textSecondary">Take the first photo again with the whole plant and its pot in the frame, in good light.</AppText>
-        <View style={{ flexDirection: 'row' }}>
-          <PrimaryButton label="Retake photos" onPress={() => retake(stage.photos)} />
-        </View>
-        <View style={{ flexDirection: 'row' }}>
-          <PrimaryButton
-            label="It is a plant: continue"
-            variant="secondary"
-            onPress={() => setStage({ ...stage, kind: 'questions', analysis: { ...stage.analysis!, symptoms: [] } })}
-          />
-        </View>
+      <Screen hero={<PhotoHero photos={{ plant: stage.photos.plant, root: null }} label="Your photo" />}>
+        <Sheet>
+          <AppText variant="caption" color="textSecondary">
+            {stage.plant.nickname} · Check-in
+          </AppText>
+          <AppText variant="title" accessibilityRole="header">
+            That doesn&apos;t look like a plant
+          </AppText>
+          <AppText color="textSecondary">Take the first photo again with the whole plant and its pot in the frame, in good light.</AppText>
+          <View style={{ flexDirection: 'row', paddingTop: space.sm }}>
+            <PrimaryButton label="Retake photos" icon="camera" onPress={() => retake(stage.photos)} />
+          </View>
+          <View style={{ flexDirection: 'row' }}>
+            <PrimaryButton
+              label="It is a plant: continue"
+              variant="secondary"
+              onPress={() => setStage({ ...stage, kind: 'questions', analysis: { ...stage.analysis!, symptoms: [] } })}
+            />
+          </View>
+        </Sheet>
       </Screen>
     );
   }
@@ -116,17 +125,26 @@ export default function CheckInFlow() {
     const { photos, plant, analysis } = stage;
     const questions = CHECK_IN_QUESTIONS.filter((q) => !q.needsRootPhoto || photos.root);
     return (
-      <Screen title={plant.nickname} subtitle="Check-in">
-        <PhotoView name={photos.plant} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.card }} label="Plant photo" />
-        <PhotoFindings analysis={analysis} speciesKey={plant.speciesKey} />
-        <AppText variant="title">A few quick questions</AppText>
-        <AppText color="textSecondary">Look at the plant itself. Skip any you are unsure about.</AppText>
+      <Screen hero={<PhotoHero photos={photos} label="Plant photo" />}>
+        <Sheet>
+          <AppText variant="caption" color="textSecondary">
+            Check-in
+          </AppText>
+          <AppText variant="largeTitle" accessibilityRole="header" numberOfLines={2}>
+            {plant.nickname}
+          </AppText>
+          <PhotoFindings analysis={analysis} speciesKey={plant.speciesKey} />
+        </Sheet>
+        <View style={{ gap: 2 }}>
+          <AppText variant="title">A few quick questions</AppText>
+          <AppText color="textSecondary">Look at the plant itself. Skip any you are unsure about.</AppText>
+        </View>
         {questions.map((q) => (
           <Card key={q.key}>
             <SectionTitle>{q.question}</SectionTitle>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {q.options.map((o) => (
-                <Chip
+                <Chip kind="radio"
                   key={o.label}
                   label={o.label}
                   selected={answers[q.key] === o.label}
@@ -144,7 +162,7 @@ export default function CheckInFlow() {
           </Card>
         ))}
         <View style={{ flexDirection: 'row' }}>
-          <PrimaryButton label="See result" onPress={() => showResult(photos, plant, analysis)} />
+          <PrimaryButton label="See result" icon="sparkles" onPress={() => showResult(photos, plant, analysis)} />
         </View>
       </Screen>
     );
@@ -152,6 +170,7 @@ export default function CheckInFlow() {
 
   const { photos, plant, analysis, result } = stage;
   const confidence = followUp ? adjustConfidence(result.confidence, followUp.delta) : result.confidence;
+  const photoCount = photos.root ? 2 : 1;
 
   const finish = async (addSteps: boolean) => {
     setSaving(true);
@@ -162,76 +181,104 @@ export default function CheckInFlow() {
   };
 
   return (
-    <Screen title={plant.nickname} subtitle="Check-in result">
-      <View style={{ flexDirection: 'row', gap: space.sm }}>
-        {[photos.plant, photos.root]
-          .filter((p): p is string => !!p)
-          .map((p, i) => (
-            <PhotoView
-              key={p}
-              name={p}
-              style={{ flex: 1, aspectRatio: 1, borderRadius: radius.card }}
-              label={i === 0 ? 'Plant photo' : 'Roots or soil photo'}
-            />
-          ))}
-      </View>
-
-      <Card tone="ai">
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-          <StatusPill status={result.status} />
-          <AppText variant="caption" color="aiText" accessibilityLabel={`${Math.round(confidence * 100)} percent sure`}>
-            {Math.round(confidence * 100)}% sure
-          </AppText>
-        </View>
-        <AppText variant="title" color="aiText">
+    <Screen hero={<PhotoHero photos={photos} label="Plant photo" />}>
+      <Sheet>
+        <AppText variant="caption" color="textSecondary">
+          {plant.nickname} · Check-in result
+        </AppText>
+        <StatusPill status={result.status} />
+        <AppText variant="title" accessibilityRole="header">
           {result.title}
         </AppText>
-        <AppText color="aiText">{result.body}</AppText>
-        <AppText variant="caption" color="aiText">
+        <AppText color="textSecondary">{result.body}</AppText>
+
+        <View style={{ flexDirection: 'row', gap: space.sm, paddingTop: space.xs }}>
+          <StatTile icon="sparkles" value={`${Math.round(confidence * 100)}%`} label="Sure" tone="ai" />
+          <StatTile icon="list" value={String(result.steps.length)} label={result.steps.length === 1 ? 'Step to do' : 'Steps to do'} />
+          <StatTile icon="images" value={String(photoCount)} label={photoCount === 1 ? 'Photo' : 'Photos'} tone="water" />
+        </View>
+        <AppText variant="caption" color="textSecondary">
           {analysis ? 'Based on your photo and your answers.' : 'Based on your answers. Photo analysis runs in the web version.'}
         </AppText>
-      </Card>
 
-      {result.followUp ? (
-        <Card>
-          <SectionTitle>{result.followUp.question}</SectionTitle>
-          <AppText variant="caption" color="textSecondary">
-            Not sure enough from the photo. Your answer helps.
-          </AppText>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            {result.followUp.options.map((o) => (
-              <Chip key={o.label} label={o.label} selected={followUp?.label === o.label} onPress={() => setFollowUp(o)} />
-            ))}
-          </View>
-        </Card>
-      ) : null}
-
-      {result.steps.length > 0 ? (
-        <Card>
-          <SectionTitle>What to do</SectionTitle>
-          {result.steps.map((s, i) => (
-            <View key={s} style={{ flexDirection: 'row', gap: space.md }}>
-              <AppText variant="headline" color="brandText">
-                {i + 1}.
-              </AppText>
-              <AppText style={{ flex: 1 }}>{s}</AppText>
+        {result.followUp ? (
+          <View style={[glass(c), { borderRadius: 20, padding: space.md, gap: space.sm, backgroundColor: hexAlpha(c.aiSoft, 0.85) }]}>
+            <AppText variant="headline" color="aiText" accessibilityRole="header">
+              {result.followUp.question}
+            </AppText>
+            <AppText variant="caption" color="aiText">
+              Not sure enough from the photo. Your answer helps.
+            </AppText>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              {result.followUp.options.map((o) => (
+                <Chip kind="radio" key={o.label} label={o.label} selected={followUp?.label === o.label} onPress={() => setFollowUp(o)} />
+              ))}
             </View>
-          ))}
-        </Card>
-      ) : null}
-
-      <View style={{ gap: space.md }}>
-        {result.steps.length > 0 ? (
-          <View style={{ flexDirection: 'row' }}>
-            <PrimaryButton label="Add steps to Today" onPress={() => finish(true)} disabled={saving} />
           </View>
         ) : null}
-        <View style={{ flexDirection: 'row', gap: space.md }}>
-          <PrimaryButton label="Retake photos" variant="secondary" onPress={() => retake(photos)} disabled={saving} />
-          <PrimaryButton label="Done" variant={result.steps.length > 0 ? 'secondary' : 'brand'} onPress={() => finish(false)} disabled={saving} />
+
+        {result.steps.length > 0 ? (
+          <View style={{ gap: space.sm, paddingTop: space.xs }}>
+            <SectionTitle>What to do</SectionTitle>
+            {result.steps.map((s, i) => (
+              <View key={s} style={{ flexDirection: 'row', gap: space.md, alignItems: 'flex-start' }}>
+                <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
+                  <AppText variant="caption" style={{ color: c.onBrand, fontWeight: '700' }}>
+                    {i + 1}
+                  </AppText>
+                </View>
+                <AppText style={{ flex: 1, paddingTop: 3 }}>{s}</AppText>
+              </View>
+            ))}
+          </View>
+        ) : null}
+
+        <View style={{ gap: space.md, paddingTop: space.sm }}>
+          {result.steps.length > 0 ? (
+            <View style={{ flexDirection: 'row' }}>
+              <PrimaryButton label="Add steps to Today" icon="add-circle" onPress={() => finish(true)} disabled={saving} />
+            </View>
+          ) : null}
+          <View style={{ flexDirection: 'row', gap: space.md }}>
+            <PrimaryButton label="Retake photos" variant="secondary" onPress={() => retake(photos)} disabled={saving} />
+            <PrimaryButton label="Done" variant={result.steps.length > 0 ? 'secondary' : 'brand'} onPress={() => finish(false)} disabled={saving} />
+          </View>
         </View>
-      </View>
+      </Sheet>
     </Screen>
+  );
+}
+
+/** Full-bleed photo at the top, round glass close button, roots/soil photo as a small inset. */
+function PhotoHero({ photos, label }: { photos: Photos; label: string }) {
+  const c = useColors();
+  const insets = useSafeAreaInsets();
+  return (
+    <View>
+      <PhotoView name={photos.plant} style={{ width: '100%', aspectRatio: 4 / 3, maxHeight: 460 }} label={label} />
+      <View style={{ position: 'absolute', top: insets.top + space.sm, left: space.lg }}>
+        <IconButton icon="close" label="Close check-in" onPress={() => goBack()} strong />
+      </View>
+      {photos.root ? (
+        <PhotoView
+          name={photos.root}
+          label="Roots or soil photo"
+          style={{ position: 'absolute', right: space.lg, bottom: SHEET_OVERLAP + space.md, width: 76, height: 76, borderRadius: 20, borderWidth: 2, borderColor: c.glassBorder }}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+const SHEET_OVERLAP = 40;
+
+/** Glass bottom sheet that slides up over the photo. */
+function Sheet({ children }: { children: ReactNode }) {
+  const c = useColors();
+  return (
+    <View style={[glass(c, true), { marginTop: -(SHEET_OVERLAP + space.lg), borderRadius: 28, padding: space.lg, gap: space.sm }]}>
+      {children}
+    </View>
   );
 }
 
@@ -249,7 +296,7 @@ function PhotoFindings({ analysis, speciesKey }: { analysis: Analysis; speciesKe
   const seen = analysis.symptoms.map((s) => SYMPTOM_LABEL[s.tag]).filter(Boolean);
   const looksLike = top && top.confidence >= 0.3 ? getCareProfile(top.speciesKey) : null;
   return (
-    <Card tone="ai">
+    <View style={{ borderRadius: 20, padding: space.md, gap: space.xs, backgroundColor: hexAlpha(c.aiSoft, 0.85) }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <Ionicons name="scan-outline" size={18} color={c.aiText} />
         <AppText variant="headline" color="aiText">
@@ -262,6 +309,6 @@ function PhotoFindings({ analysis, speciesKey }: { analysis: Analysis; speciesKe
           : 'Not sure which plant this is, which is fine for a check-in.'}
       </AppText>
       <AppText color="aiText">{seen.length ? `Spotted: ${seen.join(', ')}.` : 'No pests or leaf spots spotted.'}</AppText>
-    </Card>
+    </View>
   );
 }

@@ -11,7 +11,7 @@ import { wipeAllData } from '@/db/reset';
 import { loadSampleData } from '@/db/sampleData';
 import { toDayKey } from '@/services/scheduling/dates';
 import { saveSetting, useAppStore } from '@/store/app';
-import { space, useColors } from '@/theme';
+import { glass, glow, hexAlpha, space, useColors } from '@/theme';
 
 export default function Welcome() {
   const db = useSQLiteContext();
@@ -29,19 +29,27 @@ export default function Welcome() {
   return (
     <Screen>
       <View style={{ alignItems: 'center', paddingTop: space.lg }}>
-        <View style={{ width: 260, height: 260, borderRadius: 130, backgroundColor: c.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
-          <Image
-            source={require('@/assets/plants/orchid.svg')}
-            style={{ width: 210, height: 210 }}
-            accessibilityIgnoresInvertColors
-          />
+        {/* Plant on a frosted glass disc with a soft green halo. Shrinks on narrow phones. */}
+        <View
+          style={[
+            glass(c),
+            glow(c),
+            { width: '78%', maxWidth: 260, aspectRatio: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+          ]}>
+          <View style={{ width: '86%', aspectRatio: 1, borderRadius: 999, backgroundColor: hexAlpha(c.brandSoft, 0.55), alignItems: 'center', justifyContent: 'center' }}>
+            <Image
+              source={require('@/assets/plants/orchid.svg')}
+              style={{ width: '90%', height: '90%' }}
+              accessibilityIgnoresInvertColors
+            />
+          </View>
         </View>
       </View>
       <View style={{ alignItems: 'center', gap: space.sm }}>
-        <AppText variant="largeTitle" color="brandText" style={{ fontSize: 36 }}>
+        <AppText variant="largeTitle" color="brandText" style={{ fontSize: 36, letterSpacing: -0.8 }}>
           {APP_NAME}
         </AppText>
-        <AppText variant="title" accessibilityRole="header" style={{ textAlign: 'center' }}>
+        <AppText variant="title" accessibilityRole="header" style={{ textAlign: 'center', fontSize: 24, fontWeight: '700' }}>
           Keep your plants alive, even when you forget
         </AppText>
         <AppText color="textSecondary" style={{ textAlign: 'center' }}>

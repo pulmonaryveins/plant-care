@@ -18,7 +18,8 @@ export default function GardenScreen() {
 
   const attentionCount = plants.filter(needsAttention).length;
   const shown = filter === 'all' ? plants : plants.filter(needsAttention);
-  const columns = width >= 700 ? 3 : 2;
+  // One column on very narrow phones so the status pill fits on the card image.
+  const columns = width >= 700 ? 3 : width < 360 ? 1 : 2;
   const rows = Array.from({ length: Math.ceil(shown.length / columns) }, (_, i) =>
     shown.slice(i * columns, (i + 1) * columns),
   );
@@ -27,7 +28,7 @@ export default function GardenScreen() {
     <Screen
       title="My garden"
       subtitle={`${plants.length} ${plants.length === 1 ? 'plant' : 'plants'} · ${attentionCount} need attention`}
-      action={<IconButton icon="add" label="Add a plant" onPress={() => router.push('/add-plant')} />}>
+      action={<IconButton icon="add" label="Add a plant" solid onPress={() => router.push('/add-plant')} />}>
       <Card tone="ai">
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
           <IconBubble icon="sparkles-outline" tone="ai" />
@@ -40,9 +41,10 @@ export default function GardenScreen() {
         </View>
       </Card>
 
-      <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Chip label="All" selected={filter === 'all'} onPress={() => setFilter('all')} />
-        <Chip
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+        <Chip kind="radio" label="All" icon="leaf-outline" selected={filter === 'all'} onPress={() => setFilter('all')} />
+        <Chip kind="radio"
+          icon="alert-circle-outline"
           label={`Needs attention (${attentionCount})`}
           selected={filter === 'attention'}
           onPress={() => setFilter('attention')}
@@ -50,9 +52,12 @@ export default function GardenScreen() {
       </View>
 
       {shown.length === 0 ? (
-        <AppText color="textSecondary">
-          {plants.length === 0 ? 'No plants yet.' : 'Every plant is healthy right now.'}
-        </AppText>
+        <Card style={{ alignItems: 'center', paddingVertical: space.xl }}>
+          <IconBubble icon={plants.length === 0 ? 'leaf' : 'checkmark-circle'} size={64} />
+          <AppText color="textSecondary" style={{ textAlign: 'center' }}>
+            {plants.length === 0 ? 'No plants yet.' : 'Every plant is healthy right now.'}
+          </AppText>
+        </Card>
       ) : (
         rows.map((row, i) => (
           <View key={i} style={{ flexDirection: 'row', gap: space.md }}>

@@ -1,4 +1,5 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
+import { useSegments } from 'expo-router';
 import { Children, isValidElement, useEffect, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, Text, View, type TextProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
@@ -43,13 +44,15 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const entrance = useFocusEntrance();
   const blocks = Children.toArray(children);
+  // Only tab pages have the floating nav to scroll clear of.
+  const inTabs = useSegments()[0] === '(tabs)';
   return (
     <View style={{ flex: 1, backgroundColor: c.background }}>
       <Backdrop />
       <Animated.View style={[{ flex: 1 }, entrance]}>
         <ScrollView
           contentInsetAdjustmentBehavior="never"
-          contentContainerStyle={{ paddingBottom: TAB_BAR_SPACE + insets.bottom, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+          contentContainerStyle={{ paddingBottom: (inTabs ? TAB_BAR_SPACE : space.xl) + insets.bottom, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
           {hero}
           <View style={{ padding: space.lg, paddingTop: hero ? space.lg : insets.top + space.lg, gap: space.lg }}>
             {title ? (
@@ -60,7 +63,7 @@ export function Screen({
                       {subtitle}
                     </AppText>
                   ) : null}
-                  <AppText variant="largeTitle" accessibilityRole="header">
+                  <AppText variant="largeTitle" accessibilityRole="header" aria-level={1}>
                     {title}
                   </AppText>
                 </View>
@@ -95,36 +98,58 @@ export function Card({ children, style, tone }: { children: ReactNode; style?: V
 
 export function SectionTitle({ children }: { children: ReactNode }) {
   return (
-    <AppText variant="headline" accessibilityRole="header">
+    <AppText variant="headline" accessibilityRole="header" aria-level={2}>
       {children}
     </AppText>
   );
 }
 
+type BubbleTone = Tone | 'water' | 'watch' | 'attention' | 'solid';
+
 /** Icon in a soft circle, e.g. in front of a list item. */
-export function IconBubble({ icon, tone = 'brand', size = 40 }: { icon: IconName; tone?: Tone | 'solid'; size?: number }) {
+export function IconBubble({ icon, tone = 'brand', size = 40 }: { icon: IconName; tone?: BubbleTone; size?: number }) {
   const c = useColors();
-  const bg = tone === 'ai' ? c.aiSoft : tone === 'solid' ? c.brand : c.brandSoft;
-  const fg = tone === 'ai' ? c.aiText : tone === 'solid' ? c.onBrand : c.brandText;
+  const [bg, fg] = {
+    brand: [c.brandSoft, c.brandText],
+    ai: [c.aiSoft, c.aiText],
+    water: [c.waterSoft, c.waterText],
+    watch: [c.watchSoft, c.watchText],
+    attention: [c.attentionSoft, c.attentionText],
+    solid: [c.brand, c.onBrand],
+  }[tone];
   return (
-    <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+    <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
       <Ionicons name={icon} size={Math.round(size * 0.48)} color={fg} />
     </View>
   );
 }
 
-/** Round glass icon-only button (back, add, ask). `solid` makes it the bright brand circle. */
+/** Small icon + text pill (status, tags). Icon and words, so meaning never rests on color alone. */
+export function Pill({ icon, text, fg, bg }: { icon: IconName; text: string; fg: string; bg: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: bg }}>
+      <Ionicons name={icon} size={13} color={fg} />
+      <AppText variant="caption" numberOfLines={1} style={{ flexShrink: 1, color: fg, fontWeight: '600' }}>
+        {text}
+      </AppText>
+    </View>
+  );
+}
+
+/** Round glass icon-only button (back, add, ask). `solid` = bright brand circle; `strong` = denser glass for use over photos. */
 export function IconButton({
   icon,
   label,
   onPress,
   solid = false,
+  strong = false,
   size = minTouch,
 }: {
   icon: IconName;
   label: string;
   onPress: () => void;
   solid?: boolean;
+  strong?: boolean;
   size?: number;
 }) {
   const c = useColors();
@@ -135,7 +160,7 @@ export function IconButton({
       accessibilityLabel={label}
       scaleTo={0.92}
       style={[
-        solid ? [{ backgroundColor: c.brand }, glow(c)] : glass(c),
+        solid ? [{ backgroundColor: c.brand }, glow(c)] : glass(c, strong),
         { width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' },
       ]}>
       <Ionicons name={icon} size={Math.round(size * 0.46)} color={solid ? c.onBrand : c.text} />
@@ -143,34 +168,42 @@ export function IconButton({
   );
 }
 
+/**
+ * Pill chip. `kind` says what it is to screen readers: 'radio' (one choice of several), 'checkbox' (toggle),
+ * or a plain 'button' (an action). Selected chips also show a checkmark, so selection is not color alone.
+ */
 export function Chip({
   label,
   selected = false,
   onPress,
   accessibilityLabel,
   icon,
+  kind = 'button',
 }: {
   label: string;
   selected?: boolean;
   onPress?: () => void;
   accessibilityLabel?: string;
   icon?: IconName;
+  kind?: 'button' | 'radio' | 'checkbox';
 }) {
   const c = useColors();
+  const shownIcon = selected && kind !== 'button' ? 'checkmark' : icon;
   return (
     <Bouncy
       onPress={onPress}
       disabled={!onPress}
-      accessibilityRole="button"
+      accessibilityRole={kind}
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityState={{ selected, disabled: !onPress }}
-      hitSlop={(minTouch - 38) / 2}
+      aria-checked={kind === 'button' ? undefined : selected}
+      aria-selected={kind === 'button' ? selected : undefined}
+      aria-disabled={!onPress}
       scaleTo={0.95}
       style={[
         selected ? { backgroundColor: c.brand, borderWidth: 1, borderColor: c.brand } : glass(c),
-        { minHeight: 38, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.lg, borderRadius: radius.pill },
+        { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.lg, borderRadius: radius.pill },
       ]}>
-      {icon ? <Ionicons name={icon} size={15} color={selected ? c.onBrand : c.textSecondary} /> : null}
+      {shownIcon ? <Ionicons name={shownIcon} size={15} color={selected ? c.onBrand : c.textSecondary} /> : null}
       <AppText variant="caption" style={{ color: selected ? c.onBrand : c.text, fontWeight: '600' }}>
         {label}
       </AppText>
@@ -206,12 +239,13 @@ export function PrimaryButton({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={{ disabled: off }}
+      aria-disabled={off}
       style={[
         look,
         {
           flex: 1,
-          height: 52,
+          minHeight: 52,
+          paddingVertical: space.sm,
           borderRadius: radius.pill,
           flexDirection: 'row',
           gap: space.sm,
@@ -222,7 +256,7 @@ export function PrimaryButton({
         },
       ]}>
       {icon ? <Ionicons name={icon} size={19} color={fg} /> : null}
-      <AppText variant="headline" style={{ color: fg }} numberOfLines={1}>
+      <AppText variant="headline" style={{ color: fg, textAlign: 'center', flexShrink: 1 }} numberOfLines={2}>
         {label}
       </AppText>
     </Bouncy>
@@ -236,11 +270,11 @@ export function StatTile({ icon, value, label, tone = 'brand' }: { icon: IconNam
   const bg = { brand: c.brandSoft, water: c.waterSoft, ai: c.aiSoft, watch: c.watchSoft, attention: c.attentionSoft }[tone];
   return (
     <View accessible accessibilityLabel={`${label}: ${value}`} style={[glass(c), { flex: 1, minWidth: 0, borderRadius: 20, padding: space.md, gap: space.sm }]}>
-      <View style={{ alignSelf: 'flex-end', width: 32, height: 32, borderRadius: 16, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
+      <View aria-hidden style={{ alignSelf: 'flex-end', width: 32, height: 32, borderRadius: 16, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }}>
         <Ionicons name={icon} size={17} color={fg} />
       </View>
       <View>
-        <AppText variant="title" numberOfLines={1} adjustsFontSizeToFit>
+        <AppText variant="title" numberOfLines={2}>
           {value}
         </AppText>
         <AppText variant="caption" color="textSecondary" numberOfLines={2}>
@@ -266,7 +300,9 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped * 100) }}
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(clamped * 100)}
       style={{ height: 10, borderRadius: radius.pill, backgroundColor: hexAlpha(c.textSecondary, 0.18), overflow: 'hidden' }}>
       <Animated.View style={[{ height: '100%', borderRadius: radius.pill, backgroundColor: c.brand }, fill]} />
     </View>

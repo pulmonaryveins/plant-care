@@ -1,15 +1,14 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useCameraPermissions } from 'expo-camera';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { View } from 'react-native';
 
-import { AppText, Card, Chip, PrimaryButton, Screen } from '@/components/ui';
+import { AppText, Card, Chip, IconBubble, PrimaryButton, Screen } from '@/components/ui';
 import { DIGEST_TIMES } from '@/config/app';
 import { openCalendarReminder, usesCalendarReminder } from '@/services/notifications/calendar';
 import { requestNotificationPermission } from '@/services/notifications/schedule';
 import { saveSetting, useAppStore } from '@/store/app';
-import { space, useColors } from '@/theme';
+import { space } from '@/theme';
 
 export default function Permissions() {
   const db = useSQLiteContext();
@@ -34,13 +33,13 @@ export default function Permissions() {
             title="Camera"
             text="To recognise your plants and check their health. Photos stay on this iPhone."
           />
-          <View style={{ flexDirection: 'row' }}>
-            <PrimaryButton
-              label={camera?.granted ? 'Camera allowed' : 'Allow camera'}
-              variant={camera?.granted ? 'secondary' : 'brand'}
-              onPress={camera?.granted ? undefined : allowCamera}
-            />
-          </View>
+          {camera?.granted ? (
+            <Granted text="Camera allowed" />
+          ) : (
+            <View style={{ flexDirection: 'row' }}>
+              <PrimaryButton label="Allow camera" onPress={allowCamera} />
+            </View>
+          )}
         </Card>
       )}
       <Card>
@@ -55,7 +54,7 @@ export default function Permissions() {
         />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
           {DIGEST_TIMES.map((t) => (
-            <Chip
+            <Chip kind="radio"
               key={t}
               label={t}
               accessibilityLabel={`Remind me at ${t}`}
@@ -66,13 +65,13 @@ export default function Permissions() {
         </View>
         <View style={{ flexDirection: 'row' }}>
           {usesCalendarReminder ? (
-            <PrimaryButton label="Add to Calendar" onPress={() => openCalendarReminder(settings.digestTime)} />
+            <PrimaryButton label="Add to Calendar" icon="calendar-outline" variant="secondary" onPress={() => openCalendarReminder(settings.digestTime)} />
           ) : (
-            <PrimaryButton
-              label={settings.notificationsAllowed ? 'Reminders on' : 'Allow reminders'}
-              variant={settings.notificationsAllowed ? 'secondary' : 'brand'}
-              onPress={settings.notificationsAllowed ? undefined : allowNotifications}
-            />
+            settings.notificationsAllowed ? (
+              <Granted text="Reminders on" />
+            ) : (
+              <PrimaryButton label="Allow reminders" onPress={allowNotifications} />
+            )
           )}
         </View>
       </Card>
@@ -87,14 +86,25 @@ export default function Permissions() {
 }
 
 function Row({ icon, title, text }: { icon: 'camera-outline' | 'notifications-outline'; title: string; text: string }) {
-  const c = useColors();
   return (
-    <View style={{ flexDirection: 'row', gap: space.md }}>
-      <Ionicons name={icon} size={24} color={c.brand} />
+    <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', paddingBottom: space.xs }}>
+      <IconBubble icon={icon} size={48} />
       <View style={{ flex: 1, gap: 2 }}>
         <AppText variant="headline">{title}</AppText>
         <AppText color="textSecondary">{text}</AppText>
       </View>
+    </View>
+  );
+}
+
+/** Shown once a permission is granted: a clear confirmation instead of a greyed-out button. */
+function Granted({ text }: { text: string }) {
+  return (
+    <View accessible accessibilityLabel={text} style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 }}>
+      <IconBubble icon="checkmark" tone="solid" size={32} />
+      <AppText variant="headline" color="brandText">
+        {text}
+      </AppText>
     </View>
   );
 }

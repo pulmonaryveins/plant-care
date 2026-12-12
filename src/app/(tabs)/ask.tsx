@@ -2,13 +2,14 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
-import Animated from 'react-native-reanimated';
+import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View, type ScrollViewInstance } from 'react-native';
+import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Backdrop } from '@/components/Backdrop';
 import { confirmAsync } from '@/components/dialogs';
 import { Bouncy, PopIn, useFocusEntrance } from '@/components/motion';
-import { AppText, Card, Chip, IconBubble, PrimaryButton } from '@/components/ui';
+import { AppText, Card, Chip, IconBubble, IconButton, PrimaryButton } from '@/components/ui';
 import {
   addChatMessage,
   clearChat,
@@ -31,7 +32,7 @@ import {
 } from '@/services/assistant/smartChat';
 import { toDayKey, toLocalStamp } from '@/services/scheduling/dates';
 import { saveSetting, useAppStore } from '@/store/app';
-import { inputText, radius, glass, space, useColors } from '@/theme';
+import { glass, glow, hexAlpha, inputText, radius, space, TAB_BAR_SPACE, useColors } from '@/theme';
 
 const GREETING =
   'Hi! I know your plants and their care. Ask about watering, light, pets, or problems like yellow leaves or bugs. Pick a plant above to talk about just that one.';
@@ -78,6 +79,7 @@ export default function AskScreen() {
   const setFocus = (id: number | null) => setChosen({ forParam: param, id });
   const [input, setInput] = useState('');
   const [typing, setTyping] = useState(false);
+  const still = useReducedMotion();
   const scroll = useRef<ScrollViewInstance>(null);
   const smartOn = useAppStore((st) => st.settings.smartChat) && smartChatAvailable;
 
@@ -140,6 +142,7 @@ export default function AskScreen() {
     setMessages([]);
   };
 
+  const canSend = !!input.trim() && !typing;
   const focusPlant = plants.find((p) => p.id === focus) ?? null;
 
   return (
@@ -147,23 +150,29 @@ export default function AskScreen() {
       style={{ flex: 1, backgroundColor: c.background }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}>
-      <Animated.View style={[{ flex: 1 }, entrance]}>
+      <Backdrop />
+      <Animated.View style={[{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }, entrance]}>
         {/* Header + plant context chips */}
         <View style={{ paddingTop: insets.top + space.lg, paddingHorizontal: space.lg, gap: space.sm }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <AppText variant="largeTitle" accessibilityRole="header">
-              Ask
-            </AppText>
-            {messages.length ? (
-              <Pressable onPress={clear} accessibilityRole="button" accessibilityLabel="Clear chat" hitSlop={10} style={{ padding: 6 }}>
-                <AppText color="textSecondary">Clear</AppText>
-              </Pressable>
-            ) : null}
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
+            <View style={{ flex: 1, gap: 2 }}>
+              <AppText variant="caption" color="textSecondary">
+                {smartOn ? 'Google Gemini + care guide' : 'Built-in plant helper'}
+              </AppText>
+              <AppText variant="largeTitle" accessibilityRole="header">
+                Ask
+              </AppText>
+            </View>
+            {messages.length ? <IconButton icon="trash-outline" label="Clear chat" onPress={clear} /> : null}
           </View>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingBottom: space.sm }}>
-            <Chip label="All plants" selected={focus === null} onPress={() => setFocus(null)} />
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            style={{ marginHorizontal: -space.lg }}
+            contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.lg, paddingVertical: space.sm }}>
+            <Chip kind="radio" label="All plants" icon="leaf-outline" selected={focus === null} onPress={() => setFocus(null)} />
             {plants.map((p) => (
-              <Chip key={p.id} label={p.nickname} selected={focus === p.id} onPress={() => setFocus(p.id)} />
+              <Chip kind="radio" key={p.id} label={p.nickname} selected={focus === p.id} onPress={() => setFocus(p.id)} />
             ))}
           </ScrollView>
         </View>
@@ -171,8 +180,10 @@ export default function AskScreen() {
         <ScrollView
           ref={scroll}
           style={{ flex: 1 }}
-          contentContainerStyle={{ padding: space.lg, gap: space.md }}
-          onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: true })}
+          contentContainerStyle={{ padding: space.lg, paddingTop: space.md, gap: space.md }}
+          onContentSizeChange={() => {
+            if (messages.length || typing) scroll.current?.scrollToEnd({ animated: !still });
+          }}
           keyboardShouldPersistTaps="handled">
           <Bubble role="assistant" text={GREETING} />
           {smartChatAvailable && !smartOn ? (
@@ -190,39 +201,45 @@ export default function AskScreen() {
               </View>
             </Card>
           ) : null}
-          {messages.map((m) => {
-            const meta = parseMeta(m.action);
-            return <Bubble key={m.id} role={m.role} text={m.text} action={meta.button} source={meta.source} note={meta.note} />;
-          })}
-          {typing ? <Bubble role="assistant" text="…" label="Assistant is typing" /> : null}
+          {/* Live region: screen readers hear "typing" and each new reply as it is added, without hunting for it. */}
+          <View aria-live="polite" style={{ gap: space.md }}>
+            {messages.map((m) => {
+              const meta = parseMeta(m.action);
+              return <Bubble key={m.id} role={m.role} text={m.text} action={meta.button} source={meta.source} note={meta.note} />;
+            })}
+            {typing ? <Bubble role="assistant" text="• • •" label="Assistant is typing" /> : null}
+          </View>
 
           {!typing ? (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, paddingTop: space.sm }}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginHorizontal: -space.lg }}
+              contentContainerStyle={{ gap: space.sm, paddingHorizontal: space.lg, paddingTop: space.sm }}>
               {suggestions(plants, focusPlant).map((s) => (
                 <Chip key={s} label={s} onPress={() => send(s)} />
               ))}
-            </View>
+            </ScrollView>
           ) : null}
           <AppText variant="caption" color="textSecondary" style={{ textAlign: 'center', paddingTop: space.sm }}>
             General plant-care guidance from common sources, not an expert diagnosis. If a plant keeps getting worse, ask a garden centre. If a pet ate a plant, call your vet.
           </AppText>
         </ScrollView>
 
-        {/* Input */}
+        {/* Input: floats just above the glass tab bar so it is never hidden by it. */}
         <View
           style={[
+            glass(c, true),
             {
               flexDirection: 'row',
-              alignItems: 'flex-end',
+              alignItems: 'center',
               gap: space.sm,
               marginHorizontal: space.lg,
-              marginBottom: space.sm,
+              marginBottom: TAB_BAR_SPACE - space.lg + insets.bottom,
               padding: 6,
               paddingLeft: space.sm,
               borderRadius: 28,
-              backgroundColor: c.surface,
             },
-            glass(c),
           ]}>
           <TextInput
             value={input}
@@ -231,6 +248,7 @@ export default function AskScreen() {
             placeholderTextColor={c.textSecondary}
             accessibilityLabel="Message"
             multiline
+            numberOfLines={1}
             onSubmitEditing={() => send(input)}
             submitBehavior="submit"
             returnKeyType="send"
@@ -243,25 +261,21 @@ export default function AskScreen() {
                 minHeight: 44,
                 paddingHorizontal: space.sm,
                 paddingVertical: 11,
+                textAlignVertical: 'center',
               },
             ]}
           />
           <Bouncy
             onPress={() => send(input)}
-            disabled={!input.trim() || typing}
+            disabled={!canSend}
             accessibilityRole="button"
             accessibilityLabel="Send"
             scaleTo={0.9}
-            style={{
-              width: 44,
-              height: 44,
-              borderRadius: 22,
-              backgroundColor: c.brand,
-              alignItems: 'center',
-              justifyContent: 'center',
-              opacity: !input.trim() || typing ? 0.4 : 1,
-            }}>
-            <Ionicons name="arrow-up" size={22} color={c.onBrand} />
+            style={[
+              canSend ? [{ backgroundColor: c.brand }, glow(c)] : glass(c),
+              { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+            ]}>
+            <Ionicons name="arrow-up" size={22} color={canSend ? c.onBrand : c.textSecondary} />
           </Bouncy>
         </View>
       </Animated.View>
@@ -293,16 +307,17 @@ function Bubble({
         <View
           accessible
           accessibilityLabel={label ?? `${mine ? 'You' : 'Assistant'}: ${text}`}
-          style={{
-            flexShrink: 1,
-            paddingHorizontal: space.md,
-            paddingVertical: space.sm + 2,
-            borderRadius: radius.card,
-            borderBottomRightRadius: mine ? 6 : radius.card,
-            borderBottomLeftRadius: mine ? radius.card : 6,
-            backgroundColor: mine ? c.brand : c.surface,
-            ...(mine ? null : glass(c)),
-          }}>
+          style={[
+            mine ? [{ backgroundColor: c.brand }, glow(c)] : glass(c),
+            {
+              flexShrink: 1,
+              paddingHorizontal: space.md,
+              paddingVertical: space.sm + 2,
+              borderRadius: 22,
+              borderBottomRightRadius: mine ? 6 : 22,
+              borderBottomLeftRadius: mine ? 22 : 6,
+            },
+          ]}>
           <AppText style={{ color: mine ? c.onBrand : c.text }}>{text}</AppText>
         </View>
       </View>
@@ -321,12 +336,15 @@ function Bubble({
             flexDirection: 'row',
             alignItems: 'center',
             gap: 6,
-            minHeight: 40,
+            minHeight: 44,
             marginLeft: 38,
-            paddingHorizontal: space.md,
+            paddingHorizontal: space.lg,
             borderRadius: radius.pill,
-            backgroundColor: c.aiSoft,
+            backgroundColor: hexAlpha(c.aiSoft, 0.9),
+            borderWidth: 1,
+            borderColor: hexAlpha(c.aiText, 0.2),
           }}>
+          <Ionicons name="sparkles" size={14} color={c.aiText} />
           <AppText variant="caption" color="aiText" style={{ fontWeight: '600' }}>
             {action.label}
           </AppText>

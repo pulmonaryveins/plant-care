@@ -8,7 +8,7 @@ import { getCareProfile } from '@/services/care/careBook';
 import { usePhotoUri } from '@/services/photos/usePhotoUri';
 import { glass, glow, hexAlpha, radius, space, springs, useColors, type Colors } from '@/theme';
 import { Bouncy } from './motion';
-import { AppText } from './ui';
+import { AppText, Pill } from './ui';
 
 const ILLUSTRATIONS: Record<string, number> = {
   orchid: require('@/assets/plants/orchid.svg'),
@@ -39,23 +39,8 @@ export function StatusPill({ status }: { status: PlantStatus }) {
   const c = useColors();
   const m = STATUS_META[status];
   return (
-    <View
-      accessible
-      accessibilityLabel={`Status: ${m.label}`}
-      style={{
-        flexDirection: 'row',
-        alignSelf: 'flex-start',
-        alignItems: 'center',
-        gap: 4,
-        paddingHorizontal: space.sm + 2,
-        paddingVertical: 4,
-        borderRadius: radius.pill,
-        backgroundColor: c[m.bg],
-      }}>
-      <Ionicons name={m.icon} size={14} color={c[m.fg]} />
-      <AppText variant="caption" style={{ color: c[m.fg], fontWeight: '600' }}>
-        {m.label}
-      </AppText>
+    <View accessible accessibilityLabel={`Status: ${m.label}`}>
+      <Pill icon={m.icon} text={m.label} fg={c[m.fg]} bg={c[m.bg]} />
     </View>
   );
 }
@@ -76,9 +61,16 @@ export function PlantImage({ plant, size, round = false }: { plant: Pick<Plant, 
       />
     );
   }
+  // Numeric padding: on web a percentage is measured against the parent's width, not this tile's.
+  const pad = typeof size === 'number' ? Math.round(size * 0.12) : 0;
   return (
-    <View style={{ width: size, aspectRatio: 1, borderRadius: corner, backgroundColor: tile, padding: '10%' }}>
-      <Image source={plantIllustration(plant.speciesKey)} contentFit="contain" accessibilityIgnoresInvertColors style={{ flex: 1 }} />
+    <View style={{ width: size, aspectRatio: 1, borderRadius: corner, backgroundColor: tile, padding: pad }}>
+      <Image
+        source={plantIllustration(plant.speciesKey)}
+        contentFit="contain"
+        accessibilityIgnoresInvertColors
+        style={typeof size === 'number' ? { width: '100%', height: '100%' } : { position: 'absolute', top: '10%', left: '10%', right: '10%', bottom: '10%' }}
+      />
     </View>
   );
 }
@@ -93,19 +85,15 @@ export function PlantCard({ plant, nextTask, onPress }: { plant: Plant; nextTask
       accessibilityLabel={`${plant.nickname}, ${species}, ${STATUS_META[plant.status].label}. ${nextTask}`}
       accessibilityHint="Opens plant details"
       style={[glass(c), { flex: 1, padding: space.sm + 2, gap: space.sm, borderRadius: radius.card }]}>
-      <View>
-        <PlantImage plant={plant} size="100%" />
-        <View style={{ position: 'absolute', top: space.sm, left: space.sm, right: space.sm }}>
-          <StatusPill status={plant.status} />
-        </View>
-      </View>
-      <View style={{ gap: 2, paddingHorizontal: 4 }}>
+      <PlantImage plant={plant} size="100%" />
+      <View style={{ gap: 4, paddingHorizontal: 4 }}>
         <AppText variant="headline" numberOfLines={1}>
           {plant.nickname}
         </AppText>
         <AppText variant="caption" color="textSecondary" numberOfLines={1}>
           {species}
         </AppText>
+        <StatusPill status={plant.status} />
       </View>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: 4 }}>
         <Ionicons name="water-outline" size={14} color={c.waterText} />
@@ -113,8 +101,7 @@ export function PlantCard({ plant, nextTask, onPress }: { plant: Plant; nextTask
           {nextTask}
         </AppText>
         <View
-          importantForAccessibility="no"
-          accessibilityElementsHidden
+          aria-hidden
           style={[{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }, glow(c)]}>
           <Ionicons name="arrow-forward" size={16} color={c.onBrand} />
         </View>
@@ -151,7 +138,8 @@ export function TaskRow({ task, plant, onToggle }: { task: CareTask; plant?: Pla
       disabled={!onToggle}
       accessibilityRole="checkbox"
       accessibilityLabel={`${task.title}, ${plant?.nickname ?? ''}`}
-      accessibilityState={{ checked: done, disabled: !onToggle }}
+      aria-checked={done}
+      aria-disabled={!onToggle}
       style={[glass(c), { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: 20 }]}>
       <View style={{ width: 48, height: 48 }}>
         {plant ? <PlantImage plant={plant} size={48} round /> : <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c[k.bg] }} />}

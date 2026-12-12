@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { Bouncy } from '@/components/motion';
 import { PlantImage, STATUS_META, TaskRow } from '@/components/plant';
-import { AppText, Card, IconBubble, IconButton, PrimaryButton, ProgressBar, Screen, SectionTitle, type IconName } from '@/components/ui';
+import { AppText, Card, IconBubble, IconButton, PrimaryButton, Pill, ProgressBar, Screen, SectionTitle, type IconName } from '@/components/ui';
 import { latestCheckInDays, listPlants, listTasksForDay } from '@/db/repo';
 import type { CareTask, Plant } from '@/db/types';
 import { useDbQuery } from '@/db/useDbQuery';
@@ -38,7 +38,7 @@ export default function TodayScreen() {
         <AppText variant="caption" color="textSecondary">
           {greeting(now)} · {dateLabel}
         </AppText>
-        <AppText variant="title" accessibilityRole="header" style={{ fontSize: 26, fontWeight: '700' }}>
+        <AppText variant="largeTitle" accessibilityRole="header" aria-level={1}>
           {open === 0 ? 'All done for today' : "It's plant care time!"}
         </AppText>
       </View>
@@ -125,7 +125,9 @@ export default function TodayScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Start check-in for ${p.nickname}`}
               style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52 }}>
-              <PlantImage plant={p} size={44} round />
+              <View style={{ width: 44, height: 44 }}>
+                <PlantImage plant={p} size={44} round />
+              </View>
               <AppText variant="headline" style={{ flex: 1 }}>
                 {p.nickname}
               </AppText>
@@ -148,7 +150,7 @@ function QuickActions({ checkInDue }: { checkInDue: boolean }) {
     { label: 'Garden', icon: 'leaf', go: () => router.push('/garden'), hot: false },
   ];
   return (
-    <View style={[glass(c), { flexDirection: 'row', gap: space.sm, padding: space.sm, borderRadius: radius.card }]}>
+    <View style={[glass(c), { flexDirection: 'row', gap: 6, padding: space.sm, borderRadius: radius.card }]}>
       {actions.map((a) => (
         <Bouncy
           key={a.label}
@@ -162,6 +164,7 @@ function QuickActions({ checkInDue }: { checkInDue: boolean }) {
               alignItems: 'center',
               gap: 6,
               paddingVertical: space.md,
+              paddingHorizontal: 2,
               borderRadius: 18,
               backgroundColor: a.hot ? c.brand : hexAlpha(c.textSecondary, 0.1),
             },
@@ -194,8 +197,8 @@ function Stats({ plants, done, total, minutes }: { plants: Plant[]; done: number
             {plants.length === 1 ? 'plant' : 'plants'}
           </AppText>
         </View>
-        <MiniStat icon="checkmark-circle" text={`${plants.length - attention} healthy`} fg={c.brandText} bg={c.brandSoft} />
-        <MiniStat icon="alert-circle" text={`${attention} need care`} fg={c.attentionText} bg={c.attentionSoft} />
+        <Pill icon="checkmark-circle" text={`${plants.length - attention} healthy`} fg={c.brandText} bg={c.brandSoft} />
+        <Pill icon="alert-circle" text={`${attention} need care`} fg={c.attentionText} bg={c.attentionSoft} />
       </View>
       <View style={[glass(c), { flex: 1, minWidth: 0, borderRadius: radius.card, padding: space.md, gap: space.sm, justifyContent: 'space-between' }]}>
         <View accessible accessibilityLiveRegion="polite" accessibilityLabel={total === 0 ? 'Nothing due today' : `${done} of ${total} tasks done`}>
@@ -215,18 +218,6 @@ function Stats({ plants, done, total, minutes }: { plants: Plant[]; done: number
   );
 }
 
-function MiniStat({ icon, text, fg, bg }: { icon: IconName; text: string; fg: string; bg: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: bg }}>
-      <Ionicons name={icon} size={13} color={fg} />
-      <AppText variant="caption" numberOfLines={1} style={{ color: fg, fontWeight: '600' }}>
-        {text}
-      </AppText>
-    </View>
-  );
-}
-
-/** One plant at a time, big: flip with the arrows, water it with the round button. Plants needing care come first. */
 function FeaturedPlant({ plants, tasks, today, onToggle }: { plants: Plant[]; tasks: CareTask[]; today: string; onToggle: (t: CareTask) => void }) {
   const c = useColors();
   const sorted = [...plants].sort((a, b) => SEVERITY[a.status] - SEVERITY[b.status]);
@@ -241,8 +232,8 @@ function FeaturedPlant({ plants, tasks, today, onToggle }: { plants: Plant[]; ta
     <View style={[glass(c), { borderRadius: 28, padding: space.lg, gap: space.md, overflow: 'hidden' }]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
         <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          <Tag icon={meta.icon} text={meta.label} fg={c[meta.fg]} bg={c[meta.bg]} />
-          <Tag icon="water-outline" text={nextTaskLabel(plant, today)} fg={c.waterText} bg={c.waterSoft} />
+          <Pill icon={meta.icon} text={meta.label} fg={c[meta.fg]} bg={c[meta.bg]} />
+          <Pill icon="water-outline" text={nextTaskLabel(plant, today)} fg={c.waterText} bg={c.waterSoft} />
         </View>
         {sorted.length > 1 ? (
           <View style={{ flexDirection: 'row', gap: space.sm }}>
@@ -258,14 +249,14 @@ function FeaturedPlant({ plants, tasks, today, onToggle }: { plants: Plant[]; ta
         accessibilityLabel={`${plant.nickname}, ${species}, ${meta.label}`}
         accessibilityHint="Opens plant details"
         scaleTo={0.98}>
-        <AppText variant="largeTitle" numberOfLines={2} style={{ fontSize: 30 }}>
+        <AppText variant="title" numberOfLines={2} style={{ fontSize: 26, fontWeight: '700' }}>
           {plant.nickname}
         </AppText>
         <AppText color="textSecondary">{species}</AppText>
       </Bouncy>
 
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md }}>
-        <View style={{ flex: 1, minWidth: 0, maxWidth: 200 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: water ? 'flex-start' : 'center', gap: space.md }}>
+        <View style={{ flex: 1, minWidth: 0, maxWidth: water ? 200 : 280 }}>
           <PlantImage plant={plant} size="100%" />
           {water ? (
             <View
@@ -297,17 +288,6 @@ function FeaturedPlant({ plants, tasks, today, onToggle }: { plants: Plant[]; ta
           </View>
         ) : null}
       </View>
-    </View>
-  );
-}
-
-function Tag({ icon, text, fg, bg }: { icon: IconName; text: string; fg: string; bg: string }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, backgroundColor: bg }}>
-      <Ionicons name={icon} size={13} color={fg} />
-      <AppText variant="caption" numberOfLines={1} style={{ color: fg, fontWeight: '600' }}>
-        {text}
-      </AppText>
     </View>
   );
 }

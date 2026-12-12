@@ -2,6 +2,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, useWindowDimensions, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppStore } from '@/store/app';
@@ -29,6 +30,7 @@ function GlassTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
+  const still = useReducedMotion();
   const size = Math.max(minTouch, Math.min(56, Math.floor((width - 32 - PAD * 2 - GAP * (TABS.length - 1)) / TABS.length)));
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(insets.bottom, 12), alignItems: 'center' }}>
@@ -49,7 +51,7 @@ function GlassTabBar({ state, emitter, navigateToTab }: TabBarProps) {
               onPress={onPress}
               accessibilityRole="tab"
               accessibilityLabel={tab.title}
-              accessibilityState={{ selected: focused }}
+              aria-selected={focused}
               style={({ pressed }) => [
                 {
                   width: size,
@@ -58,7 +60,7 @@ function GlassTabBar({ state, emitter, navigateToTab }: TabBarProps) {
                   alignItems: 'center',
                   justifyContent: 'center',
                   backgroundColor: focused ? c.brand : 'transparent',
-                  transform: [{ scale: pressed ? 0.92 : 1 }],
+                  transform: [{ scale: pressed && !still ? 0.92 : 1 }],
                 },
                 focused ? glow(c) : null,
               ]}>

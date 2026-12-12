@@ -1,22 +1,23 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { ScrollView, View } from 'react-native';
+import { ScrollView, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PhotoView, PlantImage, STATUS_META, StatusPill } from '@/components/plant';
 import { Bouncy } from '@/components/motion';
 import { goBack } from '@/components/navigation';
-import { AppText, Card, IconBubble, IconButton, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
+import { AppText, Card, IconBubble, IconButton, Pill, PrimaryButton, Screen, SectionTitle, StatTile, type IconName } from '@/components/ui';
 import { getSettings, latestCheckInDays, listCareLog, listCheckIns, listPlanSteps, listPlants } from '@/db/repo';
 import { useDbQuery } from '@/db/useDbQuery';
 import { getCareProfile } from '@/services/care/careBook';
 import { checkInDueDate } from '@/services/care/overview';
 import { formatDay, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
-import { hexAlpha, radius, glass, space, useColors } from '@/theme';
+import { glass, hexAlpha, radius, space, useColors } from '@/theme';
 
 export default function PlantDetailScreen() {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const id = Number(useLocalSearchParams<{ id: string }>().id);
   const today = toDayKey(new Date());
   const data = useDbQuery(`plant:${id}`, async (db) => ({
@@ -43,87 +44,90 @@ export default function PlantDetailScreen() {
   const petLabel = { safe: 'Safe for pets', mild: 'Mildly toxic to pets', toxic: 'Toxic to pets' }[care.petSafety];
   const petShort = { safe: 'Pet safe', mild: 'Mildly toxic', toxic: 'Toxic' }[care.petSafety];
 
+  const petTone = ({ safe: 'brand', mild: 'watch', toxic: 'attention' } as const)[care.petSafety];
+
   const hero = (
-    <View
-      style={{
-        backgroundColor: c.brandSoft,
-        paddingTop: insets.top + space.md,
-        paddingHorizontal: space.lg,
-        paddingBottom: space.lg,
-        borderBottomLeftRadius: 32,
-        borderBottomRightRadius: 32,
-        gap: space.lg,
-      }}>
+    <View style={{ paddingTop: insets.top + space.md, paddingHorizontal: space.lg, gap: space.lg }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
         <IconButton icon="arrow-back" label="Back" onPress={goBack} />
         <AppText variant="headline">Plant details</AppText>
         <IconButton icon="chatbubble-ellipses-outline" label={`Ask about ${plant.nickname}`} onPress={() => router.push(`/ask?plantId=${plant.id}`)} />
       </View>
 
-      <View style={{ alignItems: 'center' }}>
-        <View style={{ width: '72%', maxWidth: 300 }}>
-          <PlantImage plant={plant} size="100%" />
+      <View style={[glass(c), { borderRadius: 28, padding: space.lg, gap: space.md, overflow: 'hidden' }]}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+          <StatusPill status={plant.status} />
+          {plant.location ? <Tag icon="location-outline" text={plant.location} /> : null}
         </View>
-        {/* soft ground shadow under the plant */}
-        <View style={{ width: '50%', maxWidth: 200, height: 14, marginTop: -4, borderRadius: 999, backgroundColor: hexAlpha(c.text, 0.07) }} />
+        <View style={{ gap: 2 }}>
+          <AppText variant="largeTitle" accessibilityRole="header" numberOfLines={2}>
+            {plant.nickname}
+          </AppText>
+          <AppText color="textSecondary">
+            {care.commonName}
+            {care.scientificName ? ` · ${care.scientificName}` : ''}
+          </AppText>
+        </View>
+
+        <View style={{ alignItems: 'center', paddingTop: space.sm }}>
+          <View style={{ width: '72%', maxWidth: 280 }}>
+            <PlantImage plant={plant} size="100%" />
+          </View>
+        </View>
       </View>
 
       {/* Plant switcher */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space.sm, paddingHorizontal: 2, flexGrow: 1, justifyContent: 'center' }}>
-        {data.plants.map((p) => {
-          const active = p.id === id;
-          return (
-            <Bouncy
-              key={p.id}
-              scaleTo={0.92}
-              onPress={() => !active && router.replace(`/plant/${p.id}`)}
-              accessibilityRole="button"
-              accessibilityLabel={p.nickname}
-              accessibilityState={{ selected: active }}
-              style={{
-                width: 56,
-                height: 56,
-                borderRadius: radius.small,
-                padding: 3,
-                backgroundColor: c.surface,
-                borderWidth: 2,
-                borderColor: active ? c.brand : c.surface,
-              }}>
-              <PlantImage plant={p} size="100%" />
-            </Bouncy>
-          );
-        })}
-      </ScrollView>
+      {data.plants.length > 1 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginVertical: -space.md, marginHorizontal: -space.lg }}
+          contentContainerStyle={{ gap: space.sm, paddingVertical: space.md, paddingHorizontal: space.lg, flexGrow: 1, justifyContent: 'center' }}>
+          {data.plants.map((p) => {
+            const active = p.id === id;
+            return (
+              <Bouncy
+                key={p.id}
+                scaleTo={0.92}
+                onPress={() => !active && router.replace(`/plant/${p.id}`)}
+                accessibilityRole="button"
+                accessibilityLabel={p.nickname}
+                aria-selected={active}
+                style={[
+                  glass(c),
+                  { width: 56, height: 56, borderRadius: 18, padding: 3 },
+                  active ? { borderWidth: 2, borderColor: c.brandText } : null,
+                ]}>
+                <PlantImage plant={p} size="100%" />
+              </Bouncy>
+            );
+          })}
+        </ScrollView>
+      ) : null}
     </View>
   );
 
   return (
     <Screen hero={hero}>
-      <View style={{ gap: space.xs }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-          <AppText variant="largeTitle" accessibilityRole="header" style={{ flex: 1 }}>
-            {plant.nickname}
-          </AppText>
-          <StatusPill status={plant.status} />
+      {/* Three tiles only fit side by side on wide screens; phones get 2 + 1. */}
+      <View style={{ gap: space.sm }}>
+        <View style={{ flexDirection: 'row', gap: space.sm }}>
+          <StatTile icon="water-outline" tone="water" label="Water every" value={`${plant.waterIntervalDays} days`} />
+          <StatTile icon="calendar-outline" label="Next water" value={relativeDayLabel(plant.nextWaterDate, today)} />
+          {width >= 520 ? <StatTile icon="paw-outline" tone={petTone} label="Pets" value={petShort} /> : null}
         </View>
-        <AppText color="textSecondary">
-          {care.commonName}
-          {care.scientificName ? ` · ${care.scientificName}` : ''}
-          {plant.location ? ` · ${plant.location}` : ''}
-        </AppText>
-      </View>
-
-      <View style={{ flexDirection: 'row', gap: space.sm }}>
-        <Stat icon="water-outline" label="Water" value={`Every ${plant.waterIntervalDays} days`} />
-        <Stat icon="calendar-outline" label="Next water" value={relativeDayLabel(plant.nextWaterDate, today)} />
-        <Stat icon="paw-outline" label="Pets" value={petShort} />
+        {width < 520 ? (
+          <View style={{ flexDirection: 'row' }}>
+            <StatTile icon="paw-outline" tone={petTone} label="Pets" value={petShort} />
+          </View>
+        ) : null}
       </View>
 
       {finding ? (
         <Card tone="ai">
-          <AppText variant="caption" color="aiText">
-            Latest check-in · {relativeDayLabel(finding.date.slice(0, 10), today)} · {Math.round(finding.confidence * 100)}% sure
-          </AppText>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+            <IconBubble icon="sparkles-outline" tone="ai" size={36} />
+            <AppText variant="caption" color="aiText" style={{ flex: 1 }}>
+              Latest check-in · {relativeDayLabel(finding.date.slice(0, 10), today)} · {Math.round(finding.confidence * 100)}% sure
+            </AppText>
+          </View>
           <AppText variant="headline" color="aiText">
             {finding.title}
           </AppText>
@@ -140,7 +144,7 @@ export default function PlantDetailScreen() {
               accessible
               accessibilityLabel={`${s.text}, ${s.done ? 'done' : 'not done'}`}
               style={{ flexDirection: 'row', gap: space.md, alignItems: 'center', minHeight: 32 }}>
-              <Ionicons name={s.done ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={s.done ? c.brand : c.textSecondary} />
+              <Ionicons name={s.done ? 'checkmark-circle' : 'ellipse-outline'} size={22} color={s.done ? c.brandText : c.textSecondary} />
               <AppText style={{ flex: 1 }} color={s.done ? 'textSecondary' : 'text'}>
                 {s.text}
               </AppText>
@@ -155,8 +159,8 @@ export default function PlantDetailScreen() {
         <Row icon="camera-outline" label="Next photo check-in" value={`${relativeDayLabel(nextCheckIn, today)} · ${formatDay(nextCheckIn)}`} />
       </Card>
 
-      <View style={{ flexDirection: 'row', gap: space.md }}>
-        <PrimaryButton label="Ask about it" variant="secondary" onPress={() => router.push(`/ask?plantId=${plant.id}`)} />
+      <View style={{ flexDirection: width < 360 ? 'column-reverse' : 'row', gap: space.md }}>
+        <PrimaryButton label="Ask about it" icon="chatbubble-ellipses-outline" variant="secondary" onPress={() => router.push(`/ask?plantId=${plant.id}`)} />
         <PrimaryButton label="Take photos" icon="camera-outline" accessibilityHint="Starts a photo check-in" onPress={() => router.push({ pathname: '/check-in/[plantId]', params: { plantId: String(plant.id) } })} />
       </View>
 
@@ -197,7 +201,7 @@ export default function PlantDetailScreen() {
         <SectionTitle>Care basics</SectionTitle>
         <Basic icon="sunny-outline" title="Light" text={care.lightText} />
         <Basic icon="water-outline" title="Water" text={care.waterText} />
-        <Basic icon="paw-outline" title={petLabel} text={care.petText} />
+        <Basic icon="paw-outline" tone={petTone} title={petLabel} text={care.petText} />
         {care.notes ? <Basic icon="bulb-outline" title="Good to know" text={care.notes} /> : null}
       </Card>
 
@@ -218,21 +222,18 @@ export default function PlantDetailScreen() {
   );
 }
 
-type IconName = keyof typeof Ionicons.glyphMap;
-
-function Stat({ icon, label, value }: { icon: IconName; label: string; value: string }) {
+function Tag({ icon, text }: { icon: IconName; text: string }) {
   const c = useColors();
+  return <Pill icon={icon} text={text} fg={c.text} bg={hexAlpha(c.textSecondary, 0.12)} />;
+}
+
+function Row({ icon, label, value }: { icon: IconName; label: string; value: string }) {
   return (
-    <View
-      accessible
-      accessibilityLabel={`${label}: ${value}`}
-      style={[{ flex: 1, padding: space.md, gap: space.sm, borderRadius: radius.card, backgroundColor: c.surface }, glass(c)]}>
-      <IconBubble icon={icon} size={34} />
-      <View>
+    <View accessible accessibilityLabel={`${label}: ${value}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
+      <IconBubble icon={icon} size={36} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <AppText>{label}</AppText>
         <AppText variant="caption" color="textSecondary">
-          {label}
-        </AppText>
-        <AppText variant="headline" numberOfLines={2}>
           {value}
         </AppText>
       </View>
@@ -240,22 +241,10 @@ function Stat({ icon, label, value }: { icon: IconName; label: string; value: st
   );
 }
 
-function Row({ icon, label, value }: { icon: IconName; label: string; value: string }) {
-  const c = useColors();
-  return (
-    <View accessible accessibilityLabel={`${label}: ${value}`} style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-      <Ionicons name={icon} size={20} color={c.brand} />
-      <AppText style={{ flex: 1 }}>{label}</AppText>
-      <AppText color="textSecondary">{value}</AppText>
-    </View>
-  );
-}
-
-function Basic({ icon, title, text }: { icon: IconName; title: string; text: string }) {
-  const c = useColors();
+function Basic({ icon, title, text, tone = 'brand' }: { icon: IconName; title: string; text: string; tone?: 'brand' | 'watch' | 'attention' }) {
   return (
     <View style={{ flexDirection: 'row', gap: space.md, paddingVertical: 4 }}>
-      <Ionicons name={icon} size={20} color={c.brand} style={{ marginTop: 2 }} />
+      <IconBubble icon={icon} tone={tone} size={36} />
       <View style={{ flex: 1, gap: 2 }}>
         <AppText variant="headline">{title}</AppText>
         <AppText color="textSecondary">{text}</AppText>

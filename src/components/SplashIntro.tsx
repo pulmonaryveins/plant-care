@@ -5,7 +5,8 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 
 import { APP_NAME } from '@/config/app';
 import { useAppStore } from '@/store/app';
-import { springs, type, useColors } from '@/theme';
+import { glass, glow, springs, type, useColors } from '@/theme';
+import { Backdrop } from './Backdrop';
 
 const MIN_SHOW_MS = 1400;
 /** Leave anyway after this long, e.g. so the "open in another tab" message underneath can be seen. */
@@ -60,15 +61,19 @@ export function SplashIntro() {
       accessible
       accessibilityLabel={`${APP_NAME} is opening`}
       pointerEvents={leaving ? 'none' : 'auto'}
-      style={[StyleSheet.absoluteFill, { zIndex: 1000, backgroundColor: c.header, alignItems: 'center', justifyContent: 'center', gap: 22 }, overlay]}>
+      style={[StyleSheet.absoluteFill, { zIndex: 1000, backgroundColor: c.background, alignItems: 'center', justifyContent: 'center', gap: 22, padding: 24 }, overlay]}>
+      <Backdrop />
       <Animated.View style={markStyle}>
-        <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: c.onHeader, alignItems: 'center', justifyContent: 'center' }}>
-          <Ionicons name="leaf" size={46} color={c.header} />
+        {/* Bright leaf circle on a frosted glass ring. */}
+        <View style={[glass(c), { width: 120, height: 120, borderRadius: 60, alignItems: 'center', justifyContent: 'center' }]}>
+          <View style={[{ width: 88, height: 88, borderRadius: 44, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }, glow(c)]}>
+            <Ionicons name="leaf" size={44} color={c.onBrand} />
+          </View>
         </View>
       </Animated.View>
       <Animated.View style={[{ alignItems: 'center', gap: 6 }, wordsStyle]}>
-        <Animated.Text style={[type.largeTitle, { color: c.onHeader, fontSize: 34 }]}>{APP_NAME}</Animated.Text>
-        <Animated.Text style={[type.body, { color: c.onHeaderSecondary }]}>Keep your plants alive, even when you forget</Animated.Text>
+        <Animated.Text style={[type.largeTitle, { color: c.text, fontSize: 34, textAlign: 'center' }]}>{APP_NAME}</Animated.Text>
+        <Animated.Text style={[type.body, { color: c.textSecondary, textAlign: 'center' }]}>Keep your plants alive, even when you forget</Animated.Text>
       </Animated.View>
     </Animated.View>
   );

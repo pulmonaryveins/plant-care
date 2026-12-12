@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState } from 'react';
@@ -14,7 +15,7 @@ import { buildCarePlan, createPlant, type Drainage, type Light } from '@/service
 import { deletePhoto, savePhoto } from '@/services/photos/photoStore';
 import { toDayKey } from '@/services/scheduling/dates';
 import { afterChange, saveSetting, useAppStore } from '@/store/app';
-import { inputText, radius, space, useColors } from '@/theme';
+import { glass, hexAlpha, inputText, radius, space, useColors } from '@/theme';
 
 /** Who produced the suggestions: Pl@ntNet (online), the on-phone model, or nobody (Expo Go / failure). */
 type Source = 'plantnet' | 'local' | 'none';
@@ -147,7 +148,7 @@ export default function AddPlant() {
   if (stage.kind === 'notPlant') {
     return (
       <Screen title={stage.source === 'plantnet' ? 'No plant found' : "That doesn't look like a plant"}>
-        <PhotoView name={stage.photo} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.card }} label="Your photo" />
+        <PhotoView name={stage.photo} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.card, borderWidth: 1, borderColor: c.glassBorder }} label="Your photo" />
         <AppText color="textSecondary">
           {stage.source === 'plantnet' ? 'Pl@ntNet could not find a plant in this photo. ' : ''}
           Try again with the whole plant and its pot in the frame, in good light. If it really is a plant, pick it from the list.
@@ -199,7 +200,7 @@ export default function AddPlant() {
 
   return (
     <Screen title={stage.matches.length > 0 ? 'Is it one of these?' : 'Which plant is it?'}>
-      <PhotoView name={stage.photo} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.card }} label="Your photo" />
+      <PhotoView name={stage.photo} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.card, borderWidth: 1, borderColor: c.glassBorder }} label="Your photo" />
 
       {stage.note ? <AppText color="textSecondary">{stage.note}</AppText> : null}
       {stage.source === 'none' && !identifier.real && !stage.note ? (
@@ -222,32 +223,45 @@ export default function AddPlant() {
             key={m.speciesKey}
             onPress={() => setChosenKey(m.speciesKey)}
             accessibilityRole="radio"
-            accessibilityState={{ selected }}
+            aria-checked={selected}
             accessibilityLabel={`${p.commonName}, ${Math.round(m.confidence * 100)} percent match`}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: space.md,
-              padding: space.md,
-              borderRadius: radius.card,
-              backgroundColor: selected ? c.aiSoft : c.surface,
-              borderWidth: 1.5,
-              borderColor: selected ? c.ai : c.border,
-            }}>
+            style={({ pressed }) => [
+              glass(c),
+              {
+                flexDirection: 'row',
+                alignItems: 'center',
+                gap: space.md,
+                padding: space.md,
+                minHeight: 76,
+                borderRadius: radius.card,
+                opacity: pressed ? 0.75 : 1,
+              },
+              selected ? { backgroundColor: hexAlpha(c.brandSoft, 0.85), borderColor: c.brand, borderWidth: 1.5 } : null,
+            ]}>
             <PlantImage plant={{ speciesKey: p.key, photoFile: null }} size={52} round />
             <View style={{ flex: 1 }}>
-              <AppText variant="headline" color={selected ? 'aiText' : 'text'}>
+              <AppText variant="headline" color={selected ? 'brandText' : 'text'} numberOfLines={2}>
                 {p.commonName}
               </AppText>
               {p.scientificName ? (
-                <AppText variant="caption" color="textSecondary">
+                <AppText variant="caption" color="textSecondary" numberOfLines={1}>
                   {p.scientificName}
                 </AppText>
               ) : null}
             </View>
-            <AppText variant="caption" color={selected ? 'aiText' : 'textSecondary'}>
-              {Math.round(m.confidence * 100)}%
-            </AppText>
+            <View
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 4,
+                borderRadius: radius.pill,
+                backgroundColor: selected ? c.brand : hexAlpha(c.textSecondary, 0.12),
+              }}>
+              <AppText variant="caption" style={{ color: selected ? c.onBrand : c.text, fontWeight: '700' }}>
+                {Math.round(m.confidence * 100)}%
+              </AppText>
+            </View>
+            {/* Selection is shown by the tick too, not by color alone. */}
+            <Ionicons name={selected ? 'checkmark-circle' : 'ellipse-outline'} size={24} color={selected ? c.brandText : c.textSecondary} />
           </Pressable>
         );
       })}
@@ -278,7 +292,7 @@ export default function AddPlant() {
           {[...allSpecies]
             .sort((a, b) => a.commonName.localeCompare(b.commonName))
             .map((s) => (
-              <Chip
+              <Chip kind="radio"
                 key={s.key}
                 label={s.commonName}
                 selected={speciesKey === s.key}
@@ -304,7 +318,16 @@ export default function AddPlant() {
               returnKeyType="done"
               style={[
                 inputText,
-                { color: c.text, borderWidth: 1, borderColor: c.border, borderRadius: radius.small, padding: space.md, minHeight: 44 },
+                {
+                  color: c.text,
+                  backgroundColor: hexAlpha(c.textSecondary, 0.08),
+                  borderWidth: 1,
+                  borderColor: c.glassBorder,
+                  borderRadius: radius.small,
+                  paddingHorizontal: space.md,
+                  paddingVertical: space.md,
+                  minHeight: 48,
+                },
               ]}
             />
           </Card>
@@ -313,7 +336,7 @@ export default function AddPlant() {
             <SectionTitle>How much light does it get?</SectionTitle>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {LIGHTS.map((o) => (
-                <Chip key={o.key} label={o.label} selected={light === o.key} onPress={() => setLight(o.key)} />
+                <Chip kind="radio" key={o.key} label={o.label} selected={light === o.key} onPress={() => setLight(o.key)} />
               ))}
             </View>
           </Card>
@@ -322,7 +345,7 @@ export default function AddPlant() {
             <SectionTitle>Does the pot drain?</SectionTitle>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
               {DRAINAGE.map((o) => (
-                <Chip key={o.key} label={o.label} selected={drainage === o.key} onPress={() => setDrainage(o.key)} />
+                <Chip kind="radio" key={o.key} label={o.label} selected={drainage === o.key} onPress={() => setDrainage(o.key)} />
               ))}
             </View>
           </Card>

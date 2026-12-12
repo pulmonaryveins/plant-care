@@ -1,16 +1,15 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { View } from 'react-native';
 
 import { PlantImage } from '@/components/plant';
-import { AppText, Card, PrimaryButton, Screen } from '@/components/ui';
+import { AppText, Card, IconBubble, PrimaryButton, Screen } from '@/components/ui';
 import { getPlant } from '@/db/repo';
 import { useDbQuery } from '@/db/useDbQuery';
 import { usesCalendarReminder } from '@/services/notifications/calendar';
 import { formatDay, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
 import { saveSetting, useAppStore } from '@/store/app';
-import { space, useColors } from '@/theme';
+import { glow, space, useColors } from '@/theme';
 
 export default function Ready() {
   const db = useSQLiteContext();
@@ -43,17 +42,21 @@ export default function Ready() {
   return (
     <Screen title={plant ? 'Care plan ready' : 'You are all set'}>
       {plant ? (
-        <View style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
-          <PlantImage plant={plant} size={72} round />
-          <AppText variant="title">{plant.nickname}</AppText>
-        </View>
+        <Card tone="brand" style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
+          <View style={[{ borderRadius: 40, borderWidth: 3, borderColor: c.brand }, glow(c)]}>
+            <PlantImage plant={plant} size={72} round />
+          </View>
+          <AppText variant="title" style={{ flex: 1 }} numberOfLines={2}>
+            {plant.nickname}
+          </AppText>
+        </Card>
       ) : (
         <AppText color="textSecondary">Add your first plant any time from the Garden tab.</AppText>
       )}
-      <Card>
+      <Card style={{ gap: space.md }}>
         {rows.map((r) => (
-          <View key={r.icon} style={{ flexDirection: 'row', gap: space.md }}>
-            <Ionicons name={r.icon} size={22} color={c.brand} />
+          <View key={r.icon} style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
+            <IconBubble icon={r.icon} tone={r.icon === 'camera-outline' ? 'ai' : 'brand'} />
             <AppText style={{ flex: 1 }}>{r.text}</AppText>
           </View>
         ))}

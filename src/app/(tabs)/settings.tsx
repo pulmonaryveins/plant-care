@@ -1,10 +1,11 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { confirmAsync, showMessage } from '@/components/dialogs';
-import { AppText, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
+import { Bouncy } from '@/components/motion';
+import { AppText, Card, Chip, IconBubble, PrimaryButton, Screen, SectionTitle, type IconName } from '@/components/ui';
 import { DIGEST_TIMES } from '@/config/app';
 import { getSettings } from '@/db/repo';
 import { wipeAllData } from '@/db/reset';
@@ -18,7 +19,7 @@ import { openCalendarReminder, usesCalendarReminder } from '@/services/notificat
 import { requestNotificationPermission } from '@/services/notifications/schedule';
 import { addDays, formatDay, toDayKey } from '@/services/scheduling/dates';
 import { afterChange, saveSetting, useAppStore } from '@/store/app';
-import { space, useColors } from '@/theme';
+import { hexAlpha, radius, space, useColors } from '@/theme';
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -92,13 +93,11 @@ export default function SettingsScreen() {
   };
 
   return (
-    <Screen title="Settings">
-      <Card>
-        <SectionTitle>Care days</SectionTitle>
-        <AppText color="textSecondary">Watering moves to these days when it is safe for the plant.</AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+    <Screen title="Settings" subtitle="Your preferences">
+      <Group icon="calendar" tone="brand" title="Care days" text="Watering moves to these days when it is safe for the plant.">
+        <Chips>
           {WEEKDAYS.map((d, i) => (
-            <Chip
+            <Chip kind="checkbox"
               key={d}
               label={d}
               accessibilityLabel={WEEKDAY_NAMES[i]}
@@ -106,35 +105,55 @@ export default function SettingsScreen() {
               onPress={() => toggleDay(i)}
             />
           ))}
-        </View>
-      </Card>
+        </Chips>
+      </Group>
 
-      <Card>
-        <SectionTitle>Photo check-ins</SectionTitle>
-        <AppText color="textSecondary">For healthy plants. Plants that need attention are checked more often.</AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+      <Group icon="scan" tone="ai" title="Photo check-ins" text="For healthy plants. Plants that need attention are checked more often.">
+        <Chips>
           {CADENCES.map((o) => (
-            <Chip
+            <Chip kind="radio"
               key={o.key}
               label={o.label}
               selected={s.checkInCadence === o.key}
               onPress={() => saveSetting(db, 'checkInCadence', o.key)}
             />
           ))}
-        </View>
-      </Card>
+        </Chips>
+      </Group>
 
-      <Card>
-        <SectionTitle>Daily reminder</SectionTitle>
-        {usesCalendarReminder ? (
-          <>
-            <AppText color="textSecondary">
-              Pick a time, then add a daily &quot;Check your plants&quot; reminder to your Calendar. To change it later, delete
-              the old one in Calendar first.
-            </AppText>
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+      {usesCalendarReminder ? (
+        <Group
+          icon="alarm"
+          tone="watch"
+          title="Daily reminder"
+          text={
+            'Pick a time, then add a daily "Check your plants" reminder to your Calendar. To change it later, delete the old one in Calendar first.'
+          }>
+          <Chips>
+            {DIGEST_TIMES.map((t) => (
+              <Chip kind="radio"
+                key={t}
+                label={t}
+                accessibilityLabel={`Remind me at ${t}`}
+                selected={s.digestTime === t}
+                onPress={() => saveSetting(db, 'digestTime', t)}
+              />
+            ))}
+          </Chips>
+          <View style={{ flexDirection: 'row' }}>
+            <PrimaryButton label="Add to Calendar" icon="calendar" onPress={() => openCalendarReminder(s.digestTime)} />
+          </View>
+        </Group>
+      ) : (
+        <Group
+          icon="alarm"
+          tone="watch"
+          title="Daily reminder"
+          text={s.notificationsAllowed ? 'One notification, only on days with tasks.' : 'Reminders are off.'}>
+          {s.notificationsAllowed ? (
+            <Chips>
               {DIGEST_TIMES.map((t) => (
-                <Chip
+                <Chip kind="radio"
                   key={t}
                   label={t}
                   accessibilityLabel={`Remind me at ${t}`}
@@ -142,52 +161,32 @@ export default function SettingsScreen() {
                   onPress={() => saveSetting(db, 'digestTime', t)}
                 />
               ))}
-            </View>
-            <View style={{ flexDirection: 'row' }}>
-              <PrimaryButton label="Add to Calendar" icon="calendar" onPress={() => openCalendarReminder(s.digestTime)} />
-            </View>
-          </>
-        ) : (
-          <>
-            <AppText color="textSecondary">
-              {s.notificationsAllowed ? 'One notification, only on days with tasks.' : 'Reminders are off.'}
-            </AppText>
-            {s.notificationsAllowed ? (
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-                {DIGEST_TIMES.map((t) => (
-                  <Chip
-                    key={t}
-                    label={t}
-                    accessibilityLabel={`Remind me at ${t}`}
-                    selected={s.digestTime === t}
-                    onPress={() => saveSetting(db, 'digestTime', t)}
-                  />
-                ))}
-              </View>
-            ) : null}
-            <View style={{ flexDirection: 'row' }}>
-              <PrimaryButton
-                label={s.notificationsAllowed ? 'Turn off reminders' : 'Turn on reminders'}
-                variant={s.notificationsAllowed ? 'secondary' : 'brand'}
-                onPress={toggleReminders}
-              />
-            </View>
-          </>
-        )}
-      </Card>
+            </Chips>
+          ) : null}
+          <View style={{ flexDirection: 'row' }}>
+            <PrimaryButton
+              label={s.notificationsAllowed ? 'Turn off reminders' : 'Turn on reminders'}
+              variant={s.notificationsAllowed ? 'secondary' : 'brand'}
+              onPress={toggleReminders}
+            />
+          </View>
+        </Group>
+      )}
 
-      <Card>
-        <SectionTitle>Vacation mode</SectionTitle>
-        <AppText color="textSecondary">
-          {vacation
+      <Group
+        icon="airplane"
+        tone="water"
+        title="Vacation mode"
+        text={
+          vacation
             ? `On until ${formatDay(s.vacationUntil!)}.${usesCalendarReminder ? '' : ' No reminders until then.'}`
             : usesCalendarReminder
               ? 'Away for a while? Tasks wait for you instead of piling up as overdue.'
-              : 'Away for a while? Pause reminders.'}
-        </AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+              : 'Away for a while? Pause reminders.'
+        }>
+        <Chips>
           {vacation ? (
-            <Chip label="Turn off" onPress={() => saveSetting(db, 'vacationUntil', null)} />
+            <Chip label="Turn off" icon="close" onPress={() => saveSetting(db, 'vacationUntil', null)} />
           ) : (
             VACATIONS.map((v) => (
               <Chip
@@ -198,15 +197,13 @@ export default function SettingsScreen() {
               />
             ))
           )}
-        </View>
-      </Card>
+        </Chips>
+      </Group>
 
-      <Card>
-        <SectionTitle>Appearance</SectionTitle>
-        <AppText color="textSecondary">Light, dark, or match your phone.</AppText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+      <Group icon="contrast" tone="brand" title="Appearance" text="Light, dark, or match your phone.">
+        <Chips>
           {(['system', 'light', 'dark'] as const).map((a) => (
-            <Chip
+            <Chip kind="radio"
               key={a}
               label={a === 'system' ? 'System' : a === 'light' ? 'Light' : 'Dark'}
               icon={a === 'system' ? 'phone-portrait-outline' : a === 'light' ? 'sunny-outline' : 'moon-outline'}
@@ -215,43 +212,47 @@ export default function SettingsScreen() {
               onPress={() => saveSetting(db, 'appearance', a)}
             />
           ))}
-        </View>
-      </Card>
+        </Chips>
+      </Group>
 
       {onlineAvailable ? (
-        <Card>
-          <SectionTitle>Plant recognition</SectionTitle>
-          <AppText color="textSecondary">
-            {s.onlineRecognition
+        <Group
+          icon="leaf"
+          tone="brand"
+          title="Plant recognition"
+          text={
+            s.onlineRecognition
               ? 'Pl@ntNet, a plant-specialist AI, identifies new plants. Their photo is sent to Pl@ntNet for that (not stored by them). Without internet the on-phone recognition is used.'
-              : 'On-phone recognition: private, works offline, but less accurate. Pl@ntNet is much more accurate and sends the photo of a new plant to Pl@ntNet to identify it.'}
-          </AppText>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Chip label="On this phone" selected={!s.onlineRecognition} onPress={() => saveSetting(db, 'onlineRecognition', false)} />
-            <Chip label="Pl@ntNet (online)" selected={s.onlineRecognition} onPress={() => saveSetting(db, 'onlineRecognition', true)} />
-          </View>
-        </Card>
+              : 'On-phone recognition: private, works offline, but less accurate. Pl@ntNet is much more accurate and sends the photo of a new plant to Pl@ntNet to identify it.'
+          }>
+          <Chips>
+            <Chip kind="radio" label="On this phone" selected={!s.onlineRecognition} onPress={() => saveSetting(db, 'onlineRecognition', false)} />
+            <Chip kind="radio" label="Pl@ntNet (online)" selected={s.onlineRecognition} onPress={() => saveSetting(db, 'onlineRecognition', true)} />
+          </Chips>
+        </Group>
       ) : null}
 
       {smartChatAvailable ? (
-        <Card>
-          <SectionTitle>Chat assistant</SectionTitle>
-          <AppText color="textSecondary">
-            {s.smartChat
+        <Group
+          icon="chatbubble-ellipses"
+          tone="ai"
+          title="Chat assistant"
+          text={
+            s.smartChat
               ? 'Google Gemini answers open questions using your plants and the care guide. Questions and plant info are sent to Google, which may use them to improve its products. Pet-safety answers always come from the checked care guide.'
-              : 'Built-in answers: private and offline, but only for common plant-care topics. Google Gemini (free) understands any plant question; your questions and plant info are then sent to Google.'}
-          </AppText>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-            <Chip label="Built-in" selected={!s.smartChat} onPress={() => saveSetting(db, 'smartChat', false)} />
-            <Chip label="Google Gemini (online)" selected={s.smartChat} onPress={() => saveSetting(db, 'smartChat', true)} />
-          </View>
-        </Card>
+              : 'Built-in answers: private and offline, but only for common plant-care topics. Google Gemini (free) understands any plant question; your questions and plant info are then sent to Google.'
+          }>
+          <Chips>
+            <Chip kind="radio" label="Built-in" selected={!s.smartChat} onPress={() => saveSetting(db, 'smartChat', false)} />
+            <Chip kind="radio" label="Google Gemini (online)" selected={s.smartChat} onPress={() => saveSetting(db, 'smartChat', true)} />
+          </Chips>
+        </Group>
       ) : null}
 
       <Card tone="brand">
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-          <Ionicons name="lock-closed" size={18} color={c.brandText} />
-          <AppText variant="headline" color="brandText">
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+          <IconBubble icon="lock-closed" tone="solid" size={36} />
+          <AppText variant="headline" color="brandText" style={{ flex: 1 }}>
             Stored only on this phone
           </AppText>
         </View>
@@ -261,38 +262,69 @@ export default function SettingsScreen() {
         </AppText>
       </Card>
 
-      <Card>
-        <SectionTitle>About the advice</SectionTitle>
-        <AppText color="textSecondary">
-          Care tips are general guidance from common plant-care sources; pet safety is checked against the ASPCA list. Recognition and
-          check-ins are best guesses, not an expert diagnosis. When in doubt, feel the soil before watering, and ask a garden centre if a
-          plant keeps getting worse.
-        </AppText>
-      </Card>
+      <Group
+        icon="information-circle"
+        tone="water"
+        title="About the advice"
+        text="Care tips are general guidance from common plant-care sources; pet safety is checked against the ASPCA list. Recognition and check-ins are best guesses, not an expert diagnosis. When in doubt, feel the soil before watering, and ask a garden centre if a plant keeps getting worse."
+      />
 
-      <Card>
-        <SectionTitle>Backup</SectionTitle>
-        <AppText color="textSecondary">Save a backup file to Files or iCloud Drive, and restore it on a new phone.</AppText>
+      <Group icon="cloud-download" tone="ai" title="Backup" text="Save a backup file to Files or iCloud Drive, and restore it on a new phone.">
         <View style={{ flexDirection: 'row', gap: space.md }}>
           <PrimaryButton
             label="Export"
+            icon="share-outline"
             variant="secondary"
             disabled={busy}
             onPress={() => run(() => exportBackup(db), 'Could not export')}
           />
-          <PrimaryButton label="Import" variant="secondary" disabled={busy} onPress={importBackup} />
+          <PrimaryButton label="Import" icon="download-outline" variant="secondary" disabled={busy} onPress={importBackup} />
         </View>
-      </Card>
+      </Group>
 
-      <View style={{ flexDirection: 'row' }}>
-        <PrimaryButton
-          label="Start over"
-          icon="refresh"
-          variant="secondary"
-          onPress={startOver}
-          accessibilityHint="Deletes all data after asking"
-        />
-      </View>
+      <Bouncy
+        onPress={startOver}
+        accessibilityRole="button"
+        accessibilityLabel="Start over"
+        accessibilityHint="Deletes all data after asking"
+        style={{
+          height: 52,
+          borderRadius: radius.pill,
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: space.sm,
+          backgroundColor: c.attentionSoft,
+          borderWidth: 1,
+          borderColor: hexAlpha(c.attentionText, 0.25),
+        }}>
+        <Ionicons name="refresh" size={19} color={c.attentionText} />
+        <AppText variant="headline" style={{ color: c.attentionText }}>
+          Start over
+        </AppText>
+      </Bouncy>
     </Screen>
   );
+}
+
+type Tone = 'brand' | 'ai' | 'water' | 'watch';
+
+/** Apple Settings-style glass group: a colored icon bubble, title, one line of help, then the controls. */
+function Group({ icon, tone, title, text, children }: { icon: IconName; tone: Tone; title: string; text: string; children?: ReactNode }) {
+  return (
+    <Card style={{ gap: space.md }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
+        <IconBubble icon={icon} tone={tone} size={36} />
+        <View style={{ flex: 1 }}>
+          <SectionTitle>{title}</SectionTitle>
+        </View>
+      </View>
+      <AppText color="textSecondary">{text}</AppText>
+      {children}
+    </Card>
+  );
+}
+
+function Chips({ children }: { children: ReactNode }) {
+  return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>{children}</View>;
 }

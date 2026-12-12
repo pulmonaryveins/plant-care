@@ -4,13 +4,13 @@ import { View } from 'react-native';
 
 import { PlantImage, StatusPill } from '@/components/plant';
 import { Bouncy } from '@/components/motion';
-import { AppText, PrimaryButton, Screen } from '@/components/ui';
+import { AppText, Card, IconBubble, PrimaryButton, Screen } from '@/components/ui';
 import { latestCheckInDays, listPlants } from '@/db/repo';
 import { useDbQuery } from '@/db/useDbQuery';
 import { checkInDueDate } from '@/services/care/overview';
 import { daysBetween, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
 import { useAppStore } from '@/store/app';
-import { radius, glass, space, useColors } from '@/theme';
+import { glass, glow, radius, space, useColors } from '@/theme';
 
 export default function CheckInPicker() {
   const c = useColors();
@@ -27,12 +27,15 @@ export default function CheckInPicker() {
   return (
     <Screen title="Check-in" subtitle="Pick a plant. Two photos, a few seconds.">
       {rows.length === 0 ? (
-        <>
-          <AppText color="textSecondary">Add a plant first, then check on it here.</AppText>
-          <View style={{ flexDirection: 'row' }}>
+        <Card style={{ alignItems: 'center', paddingVertical: space.xl }}>
+          <IconBubble icon="scan-outline" size={72} />
+          <AppText color="textSecondary" style={{ textAlign: 'center' }}>
+            Add a plant first, then check on it here.
+          </AppText>
+          <View style={{ flexDirection: 'row', paddingTop: space.sm }}>
             <PrimaryButton label="Add a plant" icon="add" onPress={() => router.push('/add-plant')} />
           </View>
-        </>
+        </Card>
       ) : null}
       {rows.map(({ plant, due }) => {
         const isDue = daysBetween(due, today) >= 0;
@@ -45,29 +48,23 @@ export default function CheckInPicker() {
             accessibilityRole="button"
             accessibilityLabel={`${plant.nickname}. ${when}`}
             accessibilityHint="Starts a photo check-in"
-            style={[
-              {
-                flexDirection: 'row',
-                alignItems: 'center',
-                gap: space.md,
-                padding: space.md,
-                borderRadius: radius.card,
-                backgroundColor: c.surface,
-                borderWidth: isDue ? 1.5 : 0,
-                borderColor: c.ai,
-              },
-              glass(c),
-            ]}>
+            style={[glass(c), { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.card }, isDue ? { borderColor: c.brand } : null]}>
             <PlantImage plant={plant} size={56} round />
-            <View style={{ flex: 1, gap: 4 }}>
-              <AppText variant="headline">{plant.nickname}</AppText>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <AppText variant="headline" numberOfLines={1}>
+                {plant.nickname}
+              </AppText>
               <StatusPill status={plant.status} />
-            </View>
-            <View style={{ alignItems: 'flex-end', gap: 4 }}>
-              <AppText variant="caption" color={isDue ? 'aiText' : 'textSecondary'} style={{ fontWeight: isDue ? '600' : '400' }}>
+              <AppText variant="caption" color={isDue ? 'brandText' : 'textSecondary'} style={{ fontWeight: isDue ? '600' : '400' }}>
                 {when}
               </AppText>
-              <Ionicons name={isDue ? 'camera' : 'camera-outline'} size={22} color={isDue ? c.ai : c.textSecondary} />
+            </View>
+            <View
+              style={[
+                { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+                isDue ? [{ backgroundColor: c.brand }, glow(c)] : glass(c),
+              ]}>
+              <Ionicons name={isDue ? 'camera' : 'camera-outline'} size={22} color={isDue ? c.onBrand : c.textSecondary} />
             </View>
           </Bouncy>
         );

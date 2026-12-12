@@ -3,15 +3,16 @@ import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState, type ReactNode } from 'react';
 import { AppState, Platform, View } from 'react-native';
 
+import { Backdrop } from '@/components/Backdrop';
 import { SplashIntro } from '@/components/SplashIntro';
-import { AppText, PrimaryButton } from '@/components/ui';
-import { DB_NAME } from '@/config/app';
+import { AppText, Card, IconBubble, PrimaryButton } from '@/components/ui';
+import { APP_NAME, DB_NAME } from '@/config/app';
 import { migrate } from '@/db/migrations';
 import { getSettings } from '@/db/repo';
 import { syncTasks } from '@/services/care/tasks';
 import { toDayKey } from '@/services/scheduling/dates';
 import { afterChange, useAppStore } from '@/store/app';
-import { useColors, useIsDark } from '@/theme';
+import { space, useColors, useIsDark } from '@/theme';
 
 export default function RootLayout() {
   const dark = useIsDark();
@@ -53,17 +54,23 @@ function Database({ children }: { children: ReactNode }) {
 
   if (failed) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', padding: 24, gap: 16 }}>
-        <AppText variant="title">PlantCare is open somewhere else</AppText>
-        <AppText color="textSecondary">Close other PlantCare tabs or windows, then try again.</AppText>
-        <View style={{ flexDirection: 'row' }}>
-          <PrimaryButton
-            label="Try again"
-            onPress={() => {
-              setFailed(false);
-              setAttempt((a) => a + 1);
-            }}
-          />
+      <View style={{ flex: 1 }}>
+        <Backdrop />
+        <View style={{ flex: 1, justifyContent: 'center', padding: space.xl, width: '100%', maxWidth: 520, alignSelf: 'center' }}>
+          <Card style={{ gap: space.md, paddingVertical: space.xl }}>
+            <IconBubble icon="albums-outline" size={52} />
+            <AppText variant="title">{APP_NAME} is open somewhere else</AppText>
+            <AppText color="textSecondary">Close other {APP_NAME} tabs or windows, then try again.</AppText>
+            <View style={{ flexDirection: 'row', paddingTop: space.sm }}>
+              <PrimaryButton
+                label="Try again"
+                onPress={() => {
+                  setFailed(false);
+                  setAttempt((a) => a + 1);
+                }}
+              />
+            </View>
+          </Card>
         </View>
       </View>
     );
