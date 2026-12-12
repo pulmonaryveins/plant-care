@@ -139,9 +139,9 @@ export default function CalendarScreen() {
         </View>
 
         <View aria-hidden style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.md, paddingTop: space.xs, borderTopWidth: 1, borderTopColor: c.border }}>
-          <Legend color={c.waterText} label="Water" />
-          <Legend color={c.aiText} label="Check-in" ring />
-          <Legend color={c.textSecondary} label="Done" />
+          <Legend kind="water" label="Water" />
+          <Legend kind="check" label="Check-in" />
+          <Legend kind="done" label="Done" />
         </View>
       </Card>
 
@@ -251,24 +251,32 @@ function DayCell({
         }}>
         <AppText style={{ color: fg, fontSize: 15, fontWeight: isToday || isSelected ? '700' : '400' }}>{Number(day.slice(8))}</AppText>
       </View>
-      <View aria-hidden style={{ flexDirection: 'row', gap: 3, height: 6 }}>
-        {water ? <Dot color={c.waterText} /> : null}
-        {check ? <Dot color={c.aiText} ring /> : null}
-        {doneCount ? <Dot color={c.textSecondary} /> : null}
+      <View aria-hidden style={{ flexDirection: 'row', gap: 1, height: 12 }}>
+        {water ? <Marker kind="water" /> : null}
+        {check ? <Marker kind="check" /> : null}
+        {doneCount ? <Marker kind="done" /> : null}
       </View>
     </Pressable>
   );
 }
 
-/** Day marker. Check-ins are rings, so the kinds differ by shape as well as color. */
-function Dot({ color, ring = false }: { color: string; ring?: boolean }) {
-  return <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: ring ? 'transparent' : color, borderWidth: ring ? 1.5 : 0, borderColor: color }} />;
+const MARKERS = {
+  water: { icon: 'water', color: 'waterText' },
+  check: { icon: 'camera', color: 'aiText' },
+  done: { icon: 'checkmark-circle', color: 'brandText' },
+} as const;
+
+/** Day marker: a small colored icon, so the kinds differ by shape as well as color. */
+function Marker({ kind, size = 12 }: { kind: keyof typeof MARKERS; size?: number }) {
+  const c = useColors();
+  const m = MARKERS[kind];
+  return <Ionicons name={m.icon} size={size} color={c[m.color]} />;
 }
 
-function Legend({ color, label, ring }: { color: string; label: string; ring?: boolean }) {
+function Legend({ kind, label }: { kind: keyof typeof MARKERS; label: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, paddingTop: space.sm }}>
-      <Dot color={color} ring={ring} />
+      <Marker kind={kind} size={15} />
       <AppText variant="caption" color="textSecondary">
         {label}
       </AppText>

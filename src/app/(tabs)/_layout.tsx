@@ -12,18 +12,19 @@ import { glass, minTouch, useColors } from '@/theme';
 type IconName = keyof typeof Ionicons.glyphMap;
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
+// Five tabs. The Check-in picker (check-in.tsx) stays a route without a button: Today's Check-in tile,
+// "Photo check-ins due" and each plant's "Take photos" lead there.
 const TABS: { name: string; title: string; icon: IconName; iconActive: IconName }[] = [
   { name: 'index', title: 'Today', icon: 'home-outline', iconActive: 'home' },
   { name: 'garden', title: 'Garden', icon: 'leaf-outline', iconActive: 'leaf' },
   { name: 'calendar', title: 'Calendar', icon: 'calendar-outline', iconActive: 'calendar' },
-  { name: 'check-in', title: 'Check-in', icon: 'scan-outline', iconActive: 'scan' },
   { name: 'ask', title: 'Ask', icon: 'chatbubble-ellipses-outline', iconActive: 'chatbubble-ellipses' },
   { name: 'settings', title: 'Settings', icon: 'settings-outline', iconActive: 'settings' },
 ];
 
 const GAP = 4;
 const PAD = 4;
-/** Every button is the minimum touch size: six fit in a compact pill (292pt) even on 320px screens. */
+/** Every button is the minimum touch size: a compact pill that fits even 320px screens. */
 const size = minTouch;
 
 /**
@@ -86,6 +87,8 @@ export default function TabsLayout() {
       {TABS.map((t) => (
         <Tabs.Screen key={t.name} name={t.name} options={{ title: t.title }} />
       ))}
+      {/* Reachable by link, no nav button (GlassTabBar only draws TABS). */}
+      <Tabs.Screen name="check-in" options={{ title: 'Check-in' }} />
     </Tabs>
   );
 }

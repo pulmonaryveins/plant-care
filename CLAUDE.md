@@ -71,7 +71,7 @@ src/
   app/                         Expo Router routes (only routes in here)
     _layout.tsx                root: DB init, onboarding gate, theme
     onboarding/                welcome, how-it-works, permissions, ready
-    (tabs)/_layout.tsx         Today · Garden · Calendar · Check-in · Ask · Settings
+    (tabs)/_layout.tsx         Today · Garden · Calendar · Ask · Settings (check-in has no button)
     (tabs)/index.tsx           Today
     (tabs)/garden.tsx
     (tabs)/calendar.tsx        Calendar | Weather sub-tabs
@@ -115,7 +115,7 @@ Dates: day-level fields (`next_water_date`, `due_date`, `vacation_until`) are lo
 
 ## 6. Screens and flows (match the prototype)
 
-Bottom tabs: **Today · Garden · Calendar · Check-in · Ask · Settings** (Settings uses the gear icon). Today is the default tab.
+Bottom tabs: **Today · Garden · Calendar · Ask · Settings** (5 max; Settings uses the gear icon). The Check-in picker is a tab route without a button, opened from Today's Check-in tile, "Photo check-ins due" and plant pages. Today is the default tab.
 
 1. **Onboarding** (first launch only): Welcome ("Keep your plants alive, even when you forget", buttons *Get started* / *Explore with sample plants*) → How it works (3 steps) → Permissions (Camera, Notifications + reminder time chips) → Add first plant (camera, *Skip* allowed) → Care plan ready (water schedule, reminder, first check-in) → Today.
    *Explore with sample plants* loads `sampleData.json` (6 plants with history) for demos.
@@ -125,7 +125,7 @@ Bottom tabs: **Today · Garden · Calendar · Check-in · Ask · Settings** (Set
 5. **Check-in**: pick a plant → guided camera (photo 1: whole plant, photo 2: roots or soil; progress dots) → analyzing ("Running on your iPhone…") → result (status, confidence, title, explanation, optional follow-up question chips that adjust confidence, numbered steps) → *Add steps to Today* or *Done*; *Retake photos*.
 6. **Add plant**: camera → identifying → "Is this your plant?" (AI match + confidence, *Show the next match*, light chips, drainage chips) → *Create care plan* → Garden (or Care plan ready during onboarding).
 7. **Ask** (chat): context chips (All plants + each plant), greeting, message bubbles, assistant messages may carry an action button (*Open Today*, *Check Aloe vera*, *Open Settings*, *Add a plant*), suggestion chips, text input + send, typing indicator, keyboard-avoiding layout.
-8. **Calendar** tab (also Today's Calendar tile and Overview link), with a *Calendar | Weather* segmented control. Calendar: month grid with markers per day (water = filled dot, check-in = ring, done = grey dot), tap a day to list each plant's care (one row per plant, Overdue tag) or, for past days, what was logged. Future days come from `projectCare` in `src/services/care/calendar.ts` (same rules as Today: intervals, care-day snapping, check-in cadence by status). *Add to iPhone Calendar* (web) builds an `.ics` on the phone for the next 8 weeks (one event per care day at the digest time, alert at start) and hands it to Safari; nothing is uploaded. It is a copy, so re-add after the schedule changes (shown as "Sync to iPhone Calendar" under the month grid). Weather (`src/components/WeatherPanel.tsx`, `src/services/weather/weather.ts`): opt-in card, then current conditions, up to 4 plain indoor-plant tips from the next 3 days (heat, cold, dry air, grey days, strong sun), 7-day list, Open-Meteo attribution and *Turn off weather*. °F for US locales.
+8. **Calendar** tab (also Today's Calendar tile and Overview link), with a *Calendar | Weather* segmented control. Calendar: month grid with markers per day (small colored icons: blue drop = water, purple camera = check-in, green check = done), tap a day to list each plant's care (one row per plant, Overdue tag) or, for past days, what was logged. Future days come from `projectCare` in `src/services/care/calendar.ts` (same rules as Today: intervals, care-day snapping, check-in cadence by status). *Add to iPhone Calendar* (web) builds an `.ics` on the phone for the next 8 weeks (one event per care day at the digest time, alert at start) and hands it to Safari; nothing is uploaded. It is a copy, so re-add after the schedule changes (shown as "Sync to iPhone Calendar" under the month grid). Weather (`src/components/WeatherPanel.tsx`, `src/services/weather/weather.ts`): opt-in card, then current conditions, up to 4 plain indoor-plant tips from the next 3 days (heat, cold, dry air, grey days, strong sun), 7-day list, Open-Meteo attribution and *Turn off weather*. °F for US locales.
 9. **Settings**: care days (multi-select weekdays), photo check-in cadence, daily digest time, vacation mode, privacy note ("Stored only on this iPhone"), export / import backup, start over.
 
 ## 7. Core logic rules
