@@ -1,71 +1,86 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, Tabs } from 'expo-router';
-import { View } from 'react-native';
+import type { ComponentProps } from 'react';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppStore } from '@/store/app';
-import { lip, radius, type as typeScale, useColors } from '@/theme';
+import { glass, glow, minTouch, useColors } from '@/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
+type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
 
 const TABS: { name: string; title: string; icon: IconName; iconActive: IconName }[] = [
   { name: 'index', title: 'Today', icon: 'home-outline', iconActive: 'home' },
   { name: 'garden', title: 'Garden', icon: 'leaf-outline', iconActive: 'leaf' },
-  { name: 'check-in', title: 'Check-in', icon: 'camera-outline', iconActive: 'camera' },
+  { name: 'check-in', title: 'Check-in', icon: 'scan-outline', iconActive: 'scan' },
   { name: 'ask', title: 'Ask', icon: 'chatbubble-ellipses-outline', iconActive: 'chatbubble-ellipses' },
-  { name: 'settings', title: 'Settings', icon: 'settings-outline', iconActive: 'settings' },
+  { name: 'settings', title: 'Settings', icon: 'person-circle-outline', iconActive: 'person-circle' },
 ];
 
-/** Floating chunky pill tab bar (darker bottom lip); the active tab's icon sits in a soft green pill. */
-export default function TabsLayout() {
+const GAP = 6;
+const PAD = 8;
+
+/**
+ * Floating glass pill with round icon buttons, centred above the home indicator.
+ * Buttons shrink with the screen so all five fit on the narrowest phones, but never below the 44pt touch size.
+ */
+function GlassTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const size = Math.max(minTouch, Math.min(56, Math.floor((width - 32 - PAD * 2 - GAP * (TABS.length - 1)) / TABS.length)));
+  return (
+    <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(insets.bottom, 12), alignItems: 'center' }}>
+      <View
+        accessibilityRole="tablist"
+        style={[glass(c, true), { flexDirection: 'row', gap: GAP, padding: PAD, borderRadius: size / 2 + PAD }]}>
+        {state.routes.map((route, i) => {
+          const tab = TABS.find((t) => t.name === route.name);
+          if (!tab) return null;
+          const focused = state.index === i;
+          const onPress = () => {
+            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+            if (!focused && !event.defaultPrevented) navigateToTab(route.key);
+          };
+          return (
+            <Pressable
+              key={route.key}
+              onPress={onPress}
+              accessibilityRole="tab"
+              accessibilityLabel={tab.title}
+              accessibilityState={{ selected: focused }}
+              style={({ pressed }) => [
+                {
+                  width: size,
+                  height: size,
+                  borderRadius: size / 2,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: focused ? c.brand : 'transparent',
+                  transform: [{ scale: pressed ? 0.92 : 1 }],
+                },
+                focused ? glow(c) : null,
+              ]}>
+              <Ionicons name={focused ? tab.iconActive : tab.icon} size={Math.round(size * 0.44)} color={focused ? c.onBrand : c.text} />
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+export default function TabsLayout() {
+  const c = useColors();
   const onboarded = useAppStore((s) => s.settings.onboardingDone);
   if (!onboarded) return <Redirect href="/onboarding/welcome" />;
   return (
     <Tabs
-      safeAreaInsets={{ bottom: 0 }}
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: c.brandText,
-        tabBarInactiveTintColor: c.textSecondary,
-        tabBarLabelStyle: { fontFamily: typeScale.caption.fontFamily, fontSize: 11, fontWeight: '700', marginTop: 2 },
-        tabBarItemStyle: { paddingVertical: 8 },
-        tabBarStyle: {
-          backgroundColor: c.surface,
-          borderTopWidth: 0,
-          height: 74,
-          marginHorizontal: 16,
-          marginBottom: Math.max(insets.bottom, 12),
-          borderRadius: radius.pill,
-          borderWidth: 1.5,
-          borderColor: c.border,
-          borderBottomWidth: lip,
-          borderBottomColor: c.edge,
-        },
-        sceneStyle: { backgroundColor: c.background },
-      }}>
+      tabBar={(props) => <GlassTabBar {...props} />}
+      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: c.background } }}>
       {TABS.map((t) => (
-        <Tabs.Screen
-          key={t.name}
-          name={t.name}
-          options={{
-            title: t.title,
-            tabBarIcon: ({ color, focused }) => (
-              <View
-                style={{
-                  width: 52,
-                  height: 30,
-                  borderRadius: 15,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: focused ? c.brandSoft : 'transparent',
-                }}>
-                <Ionicons name={focused ? t.iconActive : t.icon} size={21} color={color as string} />
-              </View>
-            ),
-          }}
-        />
+        <Tabs.Screen key={t.name} name={t.name} options={{ title: t.title }} />
       ))}
     </Tabs>
   );

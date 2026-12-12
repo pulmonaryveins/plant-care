@@ -3,7 +3,7 @@ export type TaskKind = 'water' | 'plan_step' | 'feed' | 'rotate';
 export type CheckInCadence = 'weekly' | 'every3days' | 'daily';
 export type Category = 'tropical' | 'succulent' | 'herb' | 'fern' | 'flowering' | 'orchid';
 export type PetSafety = 'safe' | 'mild' | 'toxic';
-export type ColorTheme = 'meadow' | 'forest' | 'sage' | 'mint' | 'classic';
+export type Appearance = 'system' | 'light' | 'dark';
 
 /** Local calendar day, `YYYY-MM-DD`. */
 export type DayKey = string;
@@ -75,8 +75,8 @@ export interface Settings {
   onlineRecognition: boolean;
   /** Answer open chat questions with Google Gemini (web only). Off unless the user turns it on. */
   smartChat: boolean;
-  /** Color theme picked in Settings; light/dark still follows the phone. */
-  colorTheme: ColorTheme;
+  /** Light or dark look; 'system' follows the phone. */
+  appearance: Appearance;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -89,7 +89,7 @@ export const DEFAULT_SETTINGS: Settings = {
   vacationUntil: null,
   onlineRecognition: false,
   smartChat: false,
-  colorTheme: 'meadow',
+  appearance: 'system',
 };
 
 export interface ChatMessage {

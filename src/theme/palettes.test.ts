@@ -1,4 +1,4 @@
-import { THEMES, type Colors } from './palettes';
+import { PALETTE, type Colors } from './palettes';
 
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -13,7 +13,7 @@ function contrast(a: string, b: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** Foreground → backgrounds it is drawn on. WCAG AA for body text: 4.5:1. */
+/** Foreground → backgrounds it is drawn on. WCAG AA for body text: 4.5:1. Glass is checked as `surface`. */
 const PAIRS: [keyof Colors, (keyof Colors)[]][] = [
   ['text', ['surface', 'background', 'brandSoft', 'aiSoft']],
   ['textSecondary', ['surface', 'background']],
@@ -28,11 +28,8 @@ const PAIRS: [keyof Colors, (keyof Colors)[]][] = [
   ['waterText', ['waterSoft', 'surface']],
 ];
 
-describe.each(THEMES.flatMap((t) => [[`${t.name} light`, t.light] as const, [`${t.name} dark`, t.dark] as const]))(
-  '%s palette',
-  (_name, colors) => {
-    it.each(PAIRS.flatMap(([fg, bgs]) => bgs.map((bg) => [fg, bg] as const)))('%s on %s is readable', (fg, bg) => {
-      expect(contrast(colors[fg], colors[bg])).toBeGreaterThanOrEqual(4.5);
-    });
-  },
-);
+describe.each([['light', PALETTE.light] as const, ['dark', PALETTE.dark] as const])('%s palette', (_name, colors) => {
+  it.each(PAIRS.flatMap(([fg, bgs]) => bgs.map((bg) => [fg, bg] as const)))('%s on %s is readable', (fg, bg) => {
+    expect(contrast(colors[fg], colors[bg])).toBeGreaterThanOrEqual(4.5);
+  });
+});

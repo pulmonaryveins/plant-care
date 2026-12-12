@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { confirmAsync, showMessage } from '@/components/dialogs';
-import { ThemePicker } from '@/components/ThemePicker';
 import { AppText, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
 import { DIGEST_TIMES } from '@/config/app';
 import { getSettings } from '@/db/repo';
@@ -203,9 +202,20 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
-        <SectionTitle>Colors</SectionTitle>
-        <AppText color="textSecondary">Pick a look for the app. Dark mode follows your phone.</AppText>
-        <ThemePicker value={s.colorTheme} onChange={(name) => saveSetting(db, 'colorTheme', name)} />
+        <SectionTitle>Appearance</SectionTitle>
+        <AppText color="textSecondary">Light, dark, or match your phone.</AppText>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {(['system', 'light', 'dark'] as const).map((a) => (
+            <Chip
+              key={a}
+              label={a === 'system' ? 'System' : a === 'light' ? 'Light' : 'Dark'}
+              icon={a === 'system' ? 'phone-portrait-outline' : a === 'light' ? 'sunny-outline' : 'moon-outline'}
+              selected={s.appearance === a}
+              accessibilityLabel={`Appearance: ${a === 'system' ? 'match the phone' : a}`}
+              onPress={() => saveSetting(db, 'appearance', a)}
+            />
+          ))}
+        </View>
       </Card>
 
       {onlineAvailable ? (

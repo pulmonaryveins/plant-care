@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { SQLiteProvider, useSQLiteContext } from 'expo-sqlite';
 import { useEffect, useState, type ReactNode } from 'react';
-import { AppState, Platform, useColorScheme, View } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 
 import { SplashIntro } from '@/components/SplashIntro';
 import { AppText, PrimaryButton } from '@/components/ui';
@@ -11,12 +11,19 @@ import { getSettings } from '@/db/repo';
 import { syncTasks } from '@/services/care/tasks';
 import { toDayKey } from '@/services/scheduling/dates';
 import { afterChange, useAppStore } from '@/store/app';
-import { useColors } from '@/theme';
+import { useColors, useIsDark } from '@/theme';
 
 export default function RootLayout() {
-  const scheme = useColorScheme();
+  const dark = useIsDark();
   const c = useColors();
-  const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
+  const base = dark ? DarkTheme : DefaultTheme;
+  useEffect(() => {
+    // Web: the page behind the app (overscroll, Safari bars) and native form controls follow light/dark too.
+    if (Platform.OS !== 'web') return;
+    document.documentElement.style.backgroundColor = c.background;
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', c.background));
+  }, [dark, c.background]);
   const navTheme = {
     ...base,
     colors: { ...base.colors, primary: c.brand, background: c.background, card: c.background, text: c.text, border: c.border },

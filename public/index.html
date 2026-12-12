@@ -10,25 +10,16 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="PlantCare" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <meta name="theme-color" content="#0E5A34" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#123A26" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#EAF1EC" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#07110C" media="(prefers-color-scheme: dark)" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" href="/favicon.ico" />
-    <!-- Outfit (SIL Open Font License, see /fonts/Outfit-OFL.txt): one variable file for every weight -->
-    <link rel="preload" href="/fonts/Outfit.ttf" as="font" type="font/ttf" crossorigin />
     <style id="expo-reset">
-      @font-face {
-        font-family: 'Outfit';
-        src: url('/fonts/Outfit.ttf') format('truetype');
-        font-weight: 100 900;
-        font-style: normal;
-        font-display: swap;
-      }
       html, body { height: 100%; }
-      /* Same green as the launch screen (default Forest theme), so there is no flash before it appears. */
-      body { overflow: hidden; background: #0E5A34; }
-      @media (prefers-color-scheme: dark) { body { background: #123A26; } }
+      /* Same as the app background, so there is no flash before it appears. */
+      body { overflow: hidden; background: #EAF1EC; }
+      @media (prefers-color-scheme: dark) { body { background: #07110C; } }
       #root { display: flex; height: 100%; flex: 1; }
     </style>
   </head>

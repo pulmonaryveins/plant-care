@@ -4,7 +4,7 @@ import {
   DEFAULT_SETTINGS,
   type CareLogEntry,
   type ChatMessage,
-  type ColorTheme,
+  type Appearance,
   type CareTask,
   type CheckIn,
   type DayKey,
@@ -85,7 +85,7 @@ export async function listCareLog(db: SQLiteDatabase, plantId: number): Promise<
   );
 }
 
-const COLOR_THEMES = ['meadow', 'forest', 'sage', 'mint', 'classic'] as const satisfies readonly ColorTheme[];
+const APPEARANCES = ['system', 'light', 'dark'] as const satisfies readonly Appearance[];
 
 const SETTING_KEYS: Record<keyof Settings, string> = {
   onboardingDone: 'onboarding_done',
@@ -97,7 +97,7 @@ const SETTING_KEYS: Record<keyof Settings, string> = {
   vacationUntil: 'vacation_until',
   onlineRecognition: 'online_recognition',
   smartChat: 'smart_chat',
-  colorTheme: 'color_theme',
+  appearance: 'appearance',
 };
 
 /** Values are stored as JSON so every type round-trips. */
@@ -115,7 +115,7 @@ export async function getSettings(db: SQLiteDatabase): Promise<Settings> {
     }
   }
   const settings = out as unknown as Settings;
-  if (!(COLOR_THEMES as readonly string[]).includes(settings.colorTheme)) settings.colorTheme = DEFAULT_SETTINGS.colorTheme;
+  if (!(APPEARANCES as readonly string[]).includes(settings.appearance)) settings.appearance = DEFAULT_SETTINGS.appearance;
   return settings;
 }
 

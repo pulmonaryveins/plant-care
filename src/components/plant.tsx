@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 import type { CareTask, Plant, PlantStatus } from '@/db/types';
 import { getCareProfile } from '@/services/care/careBook';
 import { usePhotoUri } from '@/services/photos/usePhotoUri';
-import { lip, radius, space, springs, useColors, type Colors } from '@/theme';
+import { glass, glow, hexAlpha, radius, space, springs, useColors, type Colors } from '@/theme';
 import { Bouncy } from './motion';
 import { AppText } from './ui';
 
@@ -64,25 +64,21 @@ export function StatusPill({ status }: { status: PlantStatus }) {
 export function PlantImage({ plant, size, round = false }: { plant: Pick<Plant, 'photoFile' | 'speciesKey'>; size: number | '100%'; round?: boolean }) {
   const c = useColors();
   const photo = usePhotoUri(plant.photoFile);
-  const corner = round ? radius.pill : radius.small;
+  const corner = round ? radius.pill : 18;
+  const tile = hexAlpha(c.brandSoft, 0.7);
   if (photo) {
     return (
       <Image
         source={{ uri: photo }}
         contentFit="cover"
         accessibilityIgnoresInvertColors
-        style={{ width: size, aspectRatio: 1, borderRadius: corner, backgroundColor: c.brandSoft }}
+        style={{ width: size, aspectRatio: 1, borderRadius: corner, backgroundColor: tile }}
       />
     );
   }
   return (
-    <View style={{ width: size, aspectRatio: 1, borderRadius: corner, backgroundColor: c.brandSoft, padding: '10%' }}>
-      <Image
-        source={plantIllustration(plant.speciesKey)}
-        contentFit="contain"
-        accessibilityIgnoresInvertColors
-        style={{ flex: 1 }}
-      />
+    <View style={{ width: size, aspectRatio: 1, borderRadius: corner, backgroundColor: tile, padding: '10%' }}>
+      <Image source={plantIllustration(plant.speciesKey)} contentFit="contain" accessibilityIgnoresInvertColors style={{ flex: 1 }} />
     </View>
   );
 }
@@ -96,24 +92,14 @@ export function PlantCard({ plant, nextTask, onPress }: { plant: Plant; nextTask
       accessibilityRole="button"
       accessibilityLabel={`${plant.nickname}, ${species}, ${STATUS_META[plant.status].label}. ${nextTask}`}
       accessibilityHint="Opens plant details"
-      style={{
-        flex: 1,
-        padding: space.sm + 2,
-        gap: space.sm,
-        borderRadius: radius.card,
-        backgroundColor: c.surface,
-        borderWidth: 1.5,
-        borderColor: c.border,
-        borderBottomWidth: lip,
-        borderBottomColor: c.edge,
-      }}>
+      style={[glass(c), { flex: 1, padding: space.sm + 2, gap: space.sm, borderRadius: radius.card }]}>
       <View>
         <PlantImage plant={plant} size="100%" />
-        <View style={{ position: 'absolute', top: space.sm, left: space.sm }}>
+        <View style={{ position: 'absolute', top: space.sm, left: space.sm, right: space.sm }}>
           <StatusPill status={plant.status} />
         </View>
       </View>
-      <View style={{ gap: 2, paddingHorizontal: 2 }}>
+      <View style={{ gap: 2, paddingHorizontal: 4 }}>
         <AppText variant="headline" numberOfLines={1}>
           {plant.nickname}
         </AppText>
@@ -121,15 +107,15 @@ export function PlantCard({ plant, nextTask, onPress }: { plant: Plant; nextTask
           {species}
         </AppText>
       </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: 2 }}>
-        <Ionicons name="water-outline" size={14} color={c.brandText} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: 4 }}>
+        <Ionicons name="water-outline" size={14} color={c.waterText} />
         <AppText variant="caption" color="textSecondary" style={{ flex: 1 }} numberOfLines={2}>
           {nextTask}
         </AppText>
         <View
           importantForAccessibility="no"
           accessibilityElementsHidden
-          style={{ width: 32, height: 32, borderRadius: 11, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
+          style={[{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }, glow(c)]}>
           <Ionicons name="arrow-forward" size={16} color={c.onBrand} />
         </View>
       </View>
@@ -144,7 +130,7 @@ const KIND_META: Record<CareTask['kind'], { icon: keyof typeof Ionicons.glyphMap
   rotate: { icon: 'sync', fg: 'brandText', bg: 'brandSoft' },
 };
 
-/** One task as its own game-style card: plant avatar with a task badge, title, and a chunky check button that pops. */
+/** One task as a glass row: plant avatar with a task badge, title, and a round check that pops when ticked. */
 export function TaskRow({ task, plant, onToggle }: { task: CareTask; plant?: Plant; onToggle?: () => void }) {
   const c = useColors();
   const still = useReducedMotion();
@@ -166,40 +152,24 @@ export function TaskRow({ task, plant, onToggle }: { task: CareTask; plant?: Pla
       accessibilityRole="checkbox"
       accessibilityLabel={`${task.title}, ${plant?.nickname ?? ''}`}
       accessibilityState={{ checked: done, disabled: !onToggle }}
-      style={{
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.md,
-        padding: space.md,
-        borderRadius: radius.card,
-        backgroundColor: c.surface,
-        borderWidth: 1.5,
-        borderColor: c.border,
-        borderBottomWidth: lip,
-        borderBottomColor: c.edge,
-        opacity: done ? 0.7 : 1,
-      }}>
-      <View style={{ width: 52, height: 52 }}>
-        {plant ? (
-          <PlantImage plant={plant} size={52} round />
-        ) : (
-          <View style={{ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: c[k.bg] }} />
-        )}
+      style={[glass(c), { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: 20 }]}>
+      <View style={{ width: 48, height: 48 }}>
+        {plant ? <PlantImage plant={plant} size={48} round /> : <View style={{ width: 48, height: 48, borderRadius: 24, backgroundColor: c[k.bg] }} />}
         <View
           style={{
             position: 'absolute',
             right: -4,
             bottom: -4,
-            width: 24,
-            height: 24,
-            borderRadius: 12,
+            width: 22,
+            height: 22,
+            borderRadius: 11,
             alignItems: 'center',
             justifyContent: 'center',
             backgroundColor: c[k.bg],
             borderWidth: 2,
             borderColor: c.surface,
           }}>
-          <Ionicons name={k.icon} size={12} color={c[k.fg]} />
+          <Ionicons name={k.icon} size={11} color={c[k.fg]} />
         </View>
       </View>
       <View style={{ flex: 1, gap: 2 }}>
@@ -215,18 +185,19 @@ export function TaskRow({ task, plant, onToggle }: { task: CareTask; plant?: Pla
       <Animated.View
         style={[
           {
-            width: 48,
-            height: 44,
-            borderRadius: 14,
+            width: 34,
+            height: 34,
+            borderRadius: 17,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: done ? c.brand : c.background,
-            borderBottomWidth: 3,
-            borderBottomColor: done ? c.brandEdge : c.edge,
+            backgroundColor: done ? c.brand : 'transparent',
+            borderWidth: 2,
+            borderColor: done ? c.brand : hexAlpha(c.textSecondary, 0.5),
           },
+          done ? glow(c) : null,
           checkStyle,
         ]}>
-        <Ionicons name="checkmark" size={24} color={done ? c.onBrand : c.brandText} />
+        {done ? <Ionicons name="checkmark" size={20} color={c.onBrand} /> : null}
       </Animated.View>
     </Bouncy>
   );
