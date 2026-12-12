@@ -117,7 +117,7 @@ export default function TodayScreen() {
           {dueCheckIns.length > 0 ? <CheckInsDue plants={dueCheckIns} /> : null}
 
           <View style={{ gap: space.md }}>
-            <SectionTitle caption="How your garden is doing" action={{ label: 'Garden', onPress: () => router.push('/garden') }}>
+            <SectionTitle caption="How your garden is doing" action={{ label: 'Calendar', onPress: () => router.push('/calendar') }}>
               Overview
             </SectionTitle>
             <HealthCard plants={plants} />
@@ -169,7 +169,7 @@ function QuickActions({ checkInDue }: { checkInDue: boolean }) {
     { label: 'Check-in', icon: 'scan-outline', go: () => router.push('/check-in'), hot: checkInDue },
     { label: 'Add plant', icon: 'add-circle-outline', go: () => router.push('/add-plant'), hot: !checkInDue },
     { label: 'Ask', icon: 'chatbubble-ellipses-outline', go: () => router.push('/ask'), hot: false },
-    { label: 'Garden', icon: 'leaf-outline', go: () => router.push('/garden'), hot: false },
+    { label: 'Calendar', icon: 'calendar-outline', go: () => router.push('/calendar'), hot: false },
   ];
   return (
     <View style={{ flexDirection: 'row', gap: space.sm }}>

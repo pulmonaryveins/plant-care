@@ -80,6 +80,7 @@ src/
     plant/[id].tsx             plant detail
     check-in/[plantId].tsx     guided camera → analyzing → result
     add-plant.tsx              camera → identify → confirm
+    calendar.tsx               month calendar of care + Add to iPhone Calendar
   config/                      app name, constants
   theme/                       tokens (light/dark), typography, spacing
   components/                  StatusPill, TaskRow, PlantCard, Chip, PrimaryButton, ...
@@ -124,7 +125,8 @@ Bottom tabs: **Today · Garden · Check-in · Ask · Settings**. Today is the de
 5. **Check-in**: pick a plant → guided camera (photo 1: whole plant, photo 2: roots or soil; progress dots) → analyzing ("Running on your iPhone…") → result (status, confidence, title, explanation, optional follow-up question chips that adjust confidence, numbered steps) → *Add steps to Today* or *Done*; *Retake photos*.
 6. **Add plant**: camera → identifying → "Is this your plant?" (AI match + confidence, *Show the next match*, light chips, drainage chips) → *Create care plan* → Garden (or Care plan ready during onboarding).
 7. **Ask** (chat): context chips (All plants + each plant), greeting, message bubbles, assistant messages may carry an action button (*Open Today*, *Check Aloe vera*, *Open Settings*, *Add a plant*), suggestion chips, text input + send, typing indicator, keyboard-avoiding layout.
-8. **Settings**: care days (multi-select weekdays), photo check-in cadence, daily digest time, vacation mode, privacy note ("Stored only on this iPhone"), export / import backup, start over.
+8. **Calendar** (`/calendar`, from Today's Calendar tile and Overview link): month grid with markers per day (water = filled dot, check-in = ring, done = grey dot), tap a day to list each plant's care (one row per plant, Overdue tag) or, for past days, what was logged. Future days come from `projectCare` in `src/services/care/calendar.ts` (same rules as Today: intervals, care-day snapping, check-in cadence by status). *Add to iPhone Calendar* (web) builds an `.ics` on the phone for the next 8 weeks (one event per care day at the digest time, alert at start) and hands it to Safari; nothing is uploaded. It is a copy, so re-add after the schedule changes.
+9. **Settings**: care days (multi-select weekdays), photo check-in cadence, daily digest time, vacation mode, privacy note ("Stored only on this iPhone"), export / import backup, start over.
 
 ## 7. Core logic rules
 

@@ -149,6 +149,15 @@ export async function clearChat(db: SQLiteDatabase): Promise<void> {
   await db.runAsync('DELETE FROM chat_messages');
 }
 
+/** Care log entries (all plants) with a date between `from` and `to` (day keys, inclusive), oldest first. */
+export async function listCareLogBetween(db: SQLiteDatabase, from: DayKey, to: DayKey): Promise<CareLogEntry[]> {
+  return db.getAllAsync<CareLogEntry>(
+    'SELECT id, plant_id AS plantId, date, text FROM care_log WHERE substr(date, 1, 10) BETWEEN ? AND ? ORDER BY date, id',
+    from,
+    to,
+  );
+}
+
 /** Timestamps of care actions (all plants) since `fromDay`, for the activity chart. Skips "Added to your garden". */
 export async function careLogStampsSince(db: SQLiteDatabase, fromDay: DayKey): Promise<string[]> {
   const rows = await db.getAllAsync<{ date: string }>(
