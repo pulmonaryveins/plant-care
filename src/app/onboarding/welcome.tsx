@@ -11,7 +11,7 @@ import { wipeAllData } from '@/db/reset';
 import { loadSampleData } from '@/db/sampleData';
 import { toDayKey } from '@/services/scheduling/dates';
 import { saveSetting, useAppStore } from '@/store/app';
-import { glass, glow, hexAlpha, space, useColors } from '@/theme';
+import { glass, hexAlpha, space, useColors } from '@/theme';
 
 export default function Welcome() {
   const db = useSQLiteContext();
@@ -33,7 +33,6 @@ export default function Welcome() {
         <View
           style={[
             glass(c),
-            glow(c),
             { width: '78%', maxWidth: 260, aspectRatio: 1, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
           ]}>
           <View style={{ width: '86%', aspectRatio: 1, borderRadius: 999, backgroundColor: hexAlpha(c.brandSoft, 0.55), alignItems: 'center', justifyContent: 'center' }}>

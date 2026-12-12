@@ -149,17 +149,17 @@ interface CareAssistant   { reply(message: string, ctx: AssistantContext): Promi
 - Better accuracy later: train a houseplant classifier (Colab, transfer learning, TF.js) and swap it in behind the same interface.
 - The app must work fully when recognition fails or is still downloading (fall back to the list).
 
-## 9. Design system: Apple-style glass (decided 2026-12-12, replaces the game look)
+## 9. Design system: plain and clean (decided 2026-12-12, replaces the glass and game looks)
 
-Clean, calm, Apple-like glassmorphism built for phone web: frosted translucent cards over a softly glowing green backdrop, one bright green accent, large SF Pro type. Light and dark.
+Simple, clean, flat UI: plain background, white (or dark grey) cards with hairline borders, one calm green accent, large system type. No gradients, glows, blur or decorative backdrops. Light and dark.
 
 - **Colors** live in `src/theme/palettes.ts` (one palette, `light` + `dark`). Settings → Appearance: System / Light / Dark (`appearance` setting); `useIsDark()` / `useColors()` in `src/theme`. Never hard-code hex in screens.
-- Tokens: background, surface (opaque equivalent of glass), `glass` / `glassStrong` / `glassBorder` / `shadow`, border, text, textSecondary, brand (bright green; text and icons on it use dark `onBrand`, never white) + `glow`, `brandSoft`, `brandText`, `header` (+ `onHeader`, `onHeaderSecondary`), ai (+ Soft/Text, `onAi`), watch/attention/water (Text + Soft).
+- Tokens: background, surface, `glass`/`glassStrong`/`glassBorder` (flat card fill and border; names kept from the glass look), `shadow` (floating things only), border, text, textSecondary, brand (calm green; text and icons on it use `onBrand`), `brandSoft`, `brandText`, `header` (+ `onHeader`, `onHeaderSecondary`), ai (+ Soft/Text, `onAi`), watch/attention/water (Text + Soft).
 - `palettes.test.ts` checks every text/background pair at 4.5:1 in light and dark (glass is checked as `surface`). Add pairs when you put text on a new color.
-- Glass: `glass(c, strong?)` = translucent fill, thin light border, soft shadow and a real `backdrop-filter` blur on web (native ignores the blur). `glow(c)` for bright green buttons. `Backdrop` (`src/components/Backdrop.tsx`) draws the glowing background (faint pixel squares in dark); `Screen` includes it, and every full-screen view sits on it.
+- `glass(c, strong?)` = flat card: surface fill + 1px border; `strong` adds a light shadow (tab bar, sheets, toasts). `Backdrop` is just the plain background color; `Screen` includes it.
 - Type: Apple system font (SF Pro on iPhone). Large title 32 bold, title 22 semibold, headline 17 semibold, body 16, caption 13; respect font scaling.
-- Navigation: floating glass pill of round icon buttons (`src/app/(tabs)/_layout.tsx`, custom `tabBar`), centred above the home indicator; buttons shrink with the screen to fit 320px but never below 44pt; the active tab is a glowing green circle. Tab pages pad the bottom by `TAB_BAR_SPACE` so content scrolls clear. Content width is capped at 640px on wide screens.
-- Today: greeting header with round add button, quick-action tiles, two stat tiles, a featured-plant card (flip with arrows, round water button, "I need water!" bubble), task rows with round checks, check-in card.
+- Navigation: floating glass pill of round icon buttons (`src/app/(tabs)/_layout.tsx`, custom `tabBar`), centred above the home indicator; buttons shrink with the screen to fit 320px but never below 44pt; the active tab is a solid green circle. Tab pages pad the bottom by `TAB_BAR_SPACE` so content scrolls clear. Content width is capped at 640px on wide screens.
+- Today: greeting header with round add button, quick-action tiles, two stat tiles, a featured-plant card (flip with arrows, round water button), task rows with round checks, check-in card.
 - Shapes: cards radius 24 (tiles 20, featured 28), pills for buttons and chips, round 44pt icon buttons, `StatTile` for numbers (icon top-right, value, label). Touch targets ≥ 44pt. Use safe-area insets.
 - Motion (subtle): pages fade and rise on focus (`useFocusEntrance`), blocks fade in staggered (`PopIn`), presses scale (`Bouncy`), task checks pop, progress fills smoothly. Everything honors Reduce Motion.
 - Icons: `@expo/vector-icons` (Ionicons), outline style, filled for the active tab. App icons: `public/icon-*.png`, `public/apple-touch-icon.png`. No emoji in the UI.

@@ -1,8 +1,8 @@
-// Colors for the Apple-style glass look. Pure data (no React), so it can be unit tested:
-// see palettes.test.ts for the contrast checks. Light and dark; Settings → Appearance picks (or follows the phone).
+// Colors for the plain, clean look: flat surfaces, hairline borders, one calm green. Pure data (no React), so it can be
+// unit tested: see palettes.test.ts for the contrast checks. Light and dark; Settings → Appearance picks (or follows the phone).
 
 export interface Colors {
-  /** Page base color, under the glowing backdrop. */
+  /** Page background. */
   background: string;
   /** Opaque card color: what glass looks like over the backdrop. Used for sheets and contrast checks. */
   surface: string;
@@ -18,10 +18,8 @@ export interface Colors {
   shadow: string;
   text: string;
   textSecondary: string;
-  /** Bright accent green. Text and icons on it use `onBrand` (dark), never white. */
+  /** Accent green. Text and icons on it use `onBrand`. */
   brand: string;
-  /** Soft glow around brand buttons (CSS color). */
-  glow: string;
   /** Soft brand tint: image tiles, selected rows, icon circles. */
   brandSoft: string;
   /** Brand-colored text on surface, background and brandSoft. */
@@ -44,20 +42,19 @@ export interface Colors {
 }
 
 const light: Colors = {
-  background: '#EAF1EC',
+  background: '#F6F7F5',
   surface: '#FFFFFF',
-  glass: 'rgba(255, 255, 255, 0.62)',
-  glassStrong: 'rgba(255, 255, 255, 0.8)',
-  glassBorder: 'rgba(255, 255, 255, 0.9)',
-  border: '#DCE5DF',
-  shadow: '0px 10px 30px rgba(16, 40, 26, 0.08)',
-  text: '#0F1A13',
-  textSecondary: '#55615A',
-  brand: '#1DCB64',
-  glow: 'rgba(29, 203, 100, 0.4)',
-  brandSoft: '#D3F5E0',
-  brandText: '#0E7A3B',
-  onBrand: '#03200E',
+  glass: '#FFFFFF',
+  glassStrong: '#FFFFFF',
+  glassBorder: '#E3E6E1',
+  border: '#E3E6E1',
+  shadow: '0px 2px 8px rgba(0, 0, 0, 0.06)',
+  text: '#16191A',
+  textSecondary: '#5E6662',
+  brand: '#1F7A4A',
+  brandSoft: '#E6F2EB',
+  brandText: '#1A6B40',
+  onBrand: '#FFFFFF',
   header: '#0E3B22',
   onHeader: '#FFFFFF',
   onHeaderSecondary: '#BFE6CD',
@@ -74,20 +71,19 @@ const light: Colors = {
 };
 
 const dark: Colors = {
-  background: '#07110C',
-  surface: '#16211B',
-  glass: 'rgba(255, 255, 255, 0.07)',
-  glassStrong: 'rgba(24, 36, 29, 0.78)',
-  glassBorder: 'rgba(255, 255, 255, 0.12)',
-  border: '#26342C',
-  shadow: '0px 10px 30px rgba(0, 0, 0, 0.35)',
-  text: '#EEF5F0',
-  textSecondary: '#A3B3A9',
-  brand: '#2EE07A',
-  glow: 'rgba(46, 224, 122, 0.4)',
-  brandSoft: '#163525',
-  brandText: '#7CEBA8',
-  onBrand: '#03200E',
+  background: '#111312',
+  surface: '#1B1E1C',
+  glass: '#1B1E1C',
+  glassStrong: '#1F2320',
+  glassBorder: '#2C312E',
+  border: '#2C312E',
+  shadow: '0px 2px 8px rgba(0, 0, 0, 0.4)',
+  text: '#ECEFEC',
+  textSecondary: '#A2AAA5',
+  brand: '#5BC28E',
+  brandSoft: '#1E3328',
+  brandText: '#7FD3A7',
+  onBrand: '#08200F',
   header: '#0F2A1C',
   onHeader: '#EEF5F0',
   onHeaderSecondary: '#A9CDB7',

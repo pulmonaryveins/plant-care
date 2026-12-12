@@ -40,23 +40,16 @@ export const radius = { card: 24, small: 14, pill: 999 } as const;
 export const minTouch = 44;
 
 /**
- * Frosted glass: translucent fill, thin light edge, soft shadow, and (web) a real blur of whatever is behind.
- * `strong` is denser, for the tab bar, sheets and toasts.
+ * Card surface: flat fill with a hairline border. `strong` adds a light shadow, for things that float
+ * (tab bar, sheets, toasts). Name kept from the earlier glass look.
  */
 export function glass(c: Colors, strong = false): ViewStyle {
   return {
     backgroundColor: strong ? c.glassStrong : c.glass,
     borderWidth: 1,
     borderColor: c.glassBorder,
-    boxShadow: c.shadow,
-    // react-native-web passes this through (and adds the -webkit- prefix Safari needs). Native ignores it.
-    ...({ backdropFilter: `blur(${strong ? 28 : 20}px) saturate(180%)` } as ViewStyle),
+    ...(strong ? { boxShadow: c.shadow } : null),
   };
-}
-
-/** Glow under bright brand buttons. */
-export function glow(c: Colors): ViewStyle {
-  return { boxShadow: `0px 8px 24px ${c.glow}` };
 }
 
 /** `#RRGGBB` + alpha → `rgba(...)`. */

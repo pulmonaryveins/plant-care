@@ -5,7 +5,7 @@ import { ActivityIndicator, Pressable, ScrollView, Text, View, type TextProps, t
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { glass, glow, hexAlpha, minTouch, radius, space, springs, TAB_BAR_SPACE, type, useColors, type Colors, type TypeVariant } from '@/theme';
+import { glass, hexAlpha, minTouch, radius, space, springs, TAB_BAR_SPACE, type, useColors, type Colors, type TypeVariant } from '@/theme';
 import { Backdrop } from './Backdrop';
 import { Bouncy, PopIn, useFocusEntrance } from './motion';
 
@@ -23,7 +23,7 @@ export function AppText({
 }
 
 /**
- * Scrolling page over the glowing backdrop. Either a title row (title, subtitle, optional `action` on the right)
+ * Scrolling page on the plain background. Either a title row (title, subtitle, optional `action` on the right)
  * or a full-width `hero`. Content keeps clear of the floating tab bar. The page rises into view on focus
  * and its blocks fade in one after another. Content is capped at a phone-friendly width on wide screens.
  */
@@ -160,7 +160,7 @@ export function IconButton({
       accessibilityLabel={label}
       scaleTo={0.92}
       style={[
-        solid ? [{ backgroundColor: c.brand }, glow(c)] : glass(c, strong),
+        solid ? { backgroundColor: c.brand } : glass(c, strong),
         { width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' },
       ]}>
       <Ionicons name={icon} size={Math.round(size * 0.46)} color={solid ? c.onBrand : c.text} />
@@ -211,7 +211,7 @@ export function Chip({
   );
 }
 
-/** Pill button. Brand is bright green with dark text and a soft glow; `secondary` is glass. */
+/** Pill button. Brand is solid green; `secondary` is a bordered card surface. */
 export function PrimaryButton({
   label,
   onPress,
@@ -231,7 +231,7 @@ export function PrimaryButton({
   const off = disabled || !onPress;
   const fg = variant === 'brand' ? c.onBrand : variant === 'ai' ? c.onAi : c.text;
   const look: ViewStyle | ViewStyle[] =
-    variant === 'brand' ? [{ backgroundColor: c.brand }, off ? {} : glow(c)] : variant === 'ai' ? { backgroundColor: c.ai } : glass(c);
+    variant === 'brand' ? { backgroundColor: c.brand } : variant === 'ai' ? { backgroundColor: c.ai } : glass(c);
   return (
     <Bouncy
       onPress={onPress}

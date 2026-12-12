@@ -5,7 +5,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 
 import { APP_NAME } from '@/config/app';
 import { useAppStore } from '@/store/app';
-import { glass, glow, springs, type, useColors } from '@/theme';
+import { glass, springs, type, useColors } from '@/theme';
 import { Backdrop } from './Backdrop';
 
 const MIN_SHOW_MS = 1400;
@@ -66,7 +66,7 @@ export function SplashIntro() {
       <Animated.View style={markStyle}>
         {/* Bright leaf circle on a frosted glass ring. */}
         <View style={[glass(c), { width: 120, height: 120, borderRadius: 60, alignItems: 'center', justifyContent: 'center' }]}>
-          <View style={[{ width: 88, height: 88, borderRadius: 44, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }, glow(c)]}>
+          <View style={{ width: 88, height: 88, borderRadius: 44, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="leaf" size={44} color={c.onBrand} />
           </View>
         </View>

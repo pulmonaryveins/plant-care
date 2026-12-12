@@ -10,7 +10,7 @@ import { useDbQuery } from '@/db/useDbQuery';
 import { checkInDueDate } from '@/services/care/overview';
 import { daysBetween, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
 import { useAppStore } from '@/store/app';
-import { glass, glow, radius, space, useColors } from '@/theme';
+import { glass, radius, space, useColors } from '@/theme';
 
 export default function CheckInPicker() {
   const c = useColors();
@@ -62,7 +62,7 @@ export default function CheckInPicker() {
             <View
               style={[
                 { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
-                isDue ? [{ backgroundColor: c.brand }, glow(c)] : glass(c),
+                isDue ? { backgroundColor: c.brand } : glass(c),
               ]}>
               <Ionicons name={isDue ? 'camera' : 'camera-outline'} size={22} color={isDue ? c.onBrand : c.textSecondary} />
             </View>

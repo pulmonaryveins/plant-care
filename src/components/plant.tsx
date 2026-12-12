@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 import type { CareTask, Plant, PlantStatus } from '@/db/types';
 import { getCareProfile } from '@/services/care/careBook';
 import { usePhotoUri } from '@/services/photos/usePhotoUri';
-import { glass, glow, hexAlpha, radius, space, springs, useColors, type Colors } from '@/theme';
+import { glass, hexAlpha, radius, space, springs, useColors, type Colors } from '@/theme';
 import { Bouncy } from './motion';
 import { AppText, Pill } from './ui';
 
@@ -102,7 +102,7 @@ export function PlantCard({ plant, nextTask, onPress }: { plant: Plant; nextTask
         </AppText>
         <View
           aria-hidden
-          style={[{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }, glow(c)]}>
+          style={{ width: 32, height: 32, borderRadius: 16, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name="arrow-forward" size={16} color={c.onBrand} />
         </View>
       </View>
@@ -182,7 +182,6 @@ export function TaskRow({ task, plant, onToggle }: { task: CareTask; plant?: Pla
             borderWidth: 2,
             borderColor: done ? c.brand : hexAlpha(c.textSecondary, 0.5),
           },
-          done ? glow(c) : null,
           checkStyle,
         ]}>
         {done ? <Ionicons name="checkmark" size={20} color={c.onBrand} /> : null}

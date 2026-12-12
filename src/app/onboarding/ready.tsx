@@ -9,7 +9,7 @@ import { useDbQuery } from '@/db/useDbQuery';
 import { usesCalendarReminder } from '@/services/notifications/calendar';
 import { formatDay, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
 import { saveSetting, useAppStore } from '@/store/app';
-import { glow, space, useColors } from '@/theme';
+import { space, useColors } from '@/theme';
 
 export default function Ready() {
   const db = useSQLiteContext();
@@ -43,7 +43,7 @@ export default function Ready() {
     <Screen title={plant ? 'Care plan ready' : 'You are all set'}>
       {plant ? (
         <Card tone="brand" style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
-          <View style={[{ borderRadius: 40, borderWidth: 3, borderColor: c.brand }, glow(c)]}>
+          <View style={{ borderRadius: 40, borderWidth: 3, borderColor: c.brand }}>
             <PlantImage plant={plant} size={72} round />
           </View>
           <AppText variant="title" style={{ flex: 1 }} numberOfLines={2}>

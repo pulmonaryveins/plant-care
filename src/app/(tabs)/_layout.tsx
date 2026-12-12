@@ -6,7 +6,7 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAppStore } from '@/store/app';
-import { glass, glow, minTouch, useColors } from '@/theme';
+import { glass, minTouch, useColors } from '@/theme';
 
 type IconName = keyof typeof Ionicons.glyphMap;
 type TabBarProps = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
@@ -62,7 +62,6 @@ function GlassTabBar({ state, emitter, navigateToTab }: TabBarProps) {
                   backgroundColor: focused ? c.brand : 'transparent',
                   transform: [{ scale: pressed && !still ? 0.92 : 1 }],
                 },
-                focused ? glow(c) : null,
               ]}>
               <Ionicons name={focused ? tab.iconActive : tab.icon} size={Math.round(size * 0.44)} color={focused ? c.onBrand : c.text} />
             </Pressable>

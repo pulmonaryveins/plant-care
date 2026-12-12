@@ -5,7 +5,7 @@ import { useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { glass, glow, hexAlpha, radius, space, useColors } from '@/theme';
+import { glass, hexAlpha, radius, space, useColors } from '@/theme';
 import { Backdrop } from './Backdrop';
 import { Bouncy } from './motion';
 import { AppText, IconButton, PrimaryButton } from './ui';
@@ -153,7 +153,7 @@ export function GuidedCamera({
             aria-disabled={!canShoot || busy}
             scaleTo={0.92}
             style={[glass(c, true), { width: 84, height: 84, borderRadius: 42, alignItems: 'center', justifyContent: 'center', opacity: canShoot ? 1 : 0.45 }]}>
-            <View style={[{ width: 66, height: 66, borderRadius: 33, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }, glow(c)]}>
+            <View style={{ width: 66, height: 66, borderRadius: 33, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="camera" size={28} color={c.onBrand} />
             </View>
           </Bouncy>

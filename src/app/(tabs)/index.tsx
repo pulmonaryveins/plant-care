@@ -16,7 +16,7 @@ import { setTaskDone, syncTasks } from '@/services/care/tasks';
 import { greeting } from '@/services/greeting';
 import { estimateMinutes, formatDay, toDayKey } from '@/services/scheduling/dates';
 import { afterChange, useAppStore } from '@/store/app';
-import { glass, glow, hexAlpha, radius, space, useColors } from '@/theme';
+import { glass, hexAlpha, radius, space, useColors } from '@/theme';
 
 const SEVERITY = { attention: 0, watch: 1, healthy: 2 } as const;
 
@@ -168,7 +168,6 @@ function QuickActions({ checkInDue }: { checkInDue: boolean }) {
               borderRadius: 18,
               backgroundColor: a.hot ? c.brand : hexAlpha(c.textSecondary, 0.1),
             },
-            a.hot ? glow(c) : null,
           ]}>
           <Ionicons name={a.icon} size={22} color={a.hot ? c.onBrand : c.text} />
           <AppText variant="caption" numberOfLines={1} style={{ fontWeight: '600', color: a.hot ? c.onBrand : c.text }}>
@@ -279,7 +278,7 @@ function FeaturedPlant({ plants, tasks, today, onToggle }: { plants: Plant[]; ta
               accessibilityLabel={`Mark ${plant.nickname} as watered`}
               accessibilityHint="Feel the soil first; water only if the top is dry"
               scaleTo={0.9}
-              style={[{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }, glow(c)]}>
+              style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
               <Ionicons name="water" size={26} color={c.onBrand} />
             </Bouncy>
             <AppText variant="caption" color="textSecondary" style={{ textAlign: 'center', paddingBottom: 6 }}>

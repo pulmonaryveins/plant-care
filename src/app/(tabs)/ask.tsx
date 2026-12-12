@@ -32,7 +32,7 @@ import {
 } from '@/services/assistant/smartChat';
 import { toDayKey, toLocalStamp } from '@/services/scheduling/dates';
 import { saveSetting, useAppStore } from '@/store/app';
-import { glass, glow, hexAlpha, inputText, radius, space, TAB_BAR_SPACE, useColors } from '@/theme';
+import { glass, hexAlpha, inputText, radius, space, TAB_BAR_SPACE, useColors } from '@/theme';
 
 const GREETING =
   'Hi! I know your plants and their care. Ask about watering, light, pets, or problems like yellow leaves or bugs. Pick a plant above to talk about just that one.';
@@ -272,7 +272,7 @@ export default function AskScreen() {
             accessibilityLabel="Send"
             scaleTo={0.9}
             style={[
-              canSend ? [{ backgroundColor: c.brand }, glow(c)] : glass(c),
+              canSend ? { backgroundColor: c.brand } : glass(c),
               { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
             ]}>
             <Ionicons name="arrow-up" size={22} color={canSend ? c.onBrand : c.textSecondary} />
@@ -308,7 +308,7 @@ function Bubble({
           accessible
           accessibilityLabel={label ?? `${mine ? 'You' : 'Assistant'}: ${text}`}
           style={[
-            mine ? [{ backgroundColor: c.brand }, glow(c)] : glass(c),
+            mine ? { backgroundColor: c.brand } : glass(c),
             {
               flexShrink: 1,
               paddingHorizontal: space.md,
