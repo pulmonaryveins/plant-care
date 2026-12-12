@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useSegments } from 'expo-router';
 import { Children, isValidElement, useEffect, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, Text, View, type TextProps, type ViewStyle } from 'react-native';
+import { Pressable, ScrollView, Text, View, type TextProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -369,32 +369,6 @@ export function ProgressBar({ value, label }: { value: number; label: string }) 
   );
 }
 
-/** Full-page "working on it" state. */
-export function BusyScreen({ title, text, progress }: { title: string; text: string; progress?: number | null }) {
-  const c = useColors();
-  const entrance = useFocusEntrance();
-  return (
-    <View style={{ flex: 1, backgroundColor: c.background }}>
-      <Backdrop />
-      <Animated.View style={[{ flex: 1, justifyContent: 'center', padding: space.xl, width: '100%', maxWidth: 520, alignSelf: 'center' }, entrance]}>
-        <Card style={{ alignItems: 'center', gap: space.md, paddingVertical: space.xl }}>
-          <ActivityIndicator size="large" color={c.brand} accessibilityLabel={title} />
-          <AppText variant="title" style={{ textAlign: 'center' }}>
-            {title}
-          </AppText>
-          <AppText color="textSecondary" style={{ textAlign: 'center' }}>
-            {text}
-          </AppText>
-          {progress != null ? (
-            <View style={{ alignSelf: 'stretch' }}>
-              <ProgressBar value={progress} label={`Downloaded ${Math.round(progress * 100)}%`} />
-            </View>
-          ) : null}
-        </Card>
-      </Animated.View>
-    </View>
-  );
-}
 
 /** Plain pressable row inside a card (settings rows, lists): full-width touch target. */
 export function Row({ children, onPress, accessibilityLabel }: { children: ReactNode; onPress: () => void; accessibilityLabel: string }) {

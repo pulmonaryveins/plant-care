@@ -34,8 +34,10 @@ function GlassTabBar({ state, emitter, navigateToTab }: TabBarProps) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const still = useReducedMotion();
-  // While typing, the nav would sit between the text field and the keyboard.
-  if (useKeyboardOpen()) return null;
+  const keyboardOpen = useKeyboardOpen();
+  // Hidden while typing (it would sit between the field and the keyboard) and on Ask, which is a full-screen
+  // chat with its own back arrow.
+  if (keyboardOpen || state.routes[state.index]?.name === 'ask') return null;
   return (
     <View pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: Math.max(insets.bottom, 12), alignItems: 'center' }}>
       <View

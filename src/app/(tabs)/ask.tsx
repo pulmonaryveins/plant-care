@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Backdrop } from '@/components/Backdrop';
 import { confirmAsync } from '@/components/dialogs';
+import { goBack } from '@/components/navigation';
 import { Bouncy, PopIn, useFocusEntrance } from '@/components/motion';
 import { AppText, Card, Chip, IconBubble, IconButton, PrimaryButton } from '@/components/ui';
 import {
@@ -33,7 +34,7 @@ import {
 import { useKeyboardOpen } from '@/services/keyboard';
 import { toDayKey, toLocalStamp } from '@/services/scheduling/dates';
 import { saveSetting, useAppStore } from '@/store/app';
-import { glass, hexAlpha, inputText, radius, space, TAB_BAR_SPACE, useColors } from '@/theme';
+import { glass, hexAlpha, inputText, radius, space, useColors } from '@/theme';
 
 const GREETING =
   'Hi! I know your plants and their care. Ask about watering, light, pets, or problems like yellow leaves or bugs. Pick a plant above to talk about just that one.';
@@ -152,12 +153,13 @@ export default function AskScreen() {
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: c.background }}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 80 : 0}>
+      keyboardVerticalOffset={0}>
       <Backdrop />
       <Animated.View style={[{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }, entrance]}>
         {/* Header + plant context chips */}
         <View style={{ paddingTop: insets.top + space.lg, paddingHorizontal: space.lg, gap: space.sm }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 44 }}>
+            <IconButton icon="arrow-back" label="Back" onPress={goBack} />
             <View style={{ flex: 1, gap: 4 }}>
               <AppText variant="largeTitle" accessibilityRole="header" aria-level={1}>
                 Ask
@@ -240,8 +242,8 @@ export default function AskScreen() {
               alignItems: 'center',
               gap: space.sm,
               marginHorizontal: space.lg,
-              // Tab bar hides while typing, so the field can sit right on the keyboard.
-              marginBottom: keyboardOpen ? space.sm : TAB_BAR_SPACE - space.lg + insets.bottom,
+              // No tab bar on Ask: the field sits on the home indicator, or right on the keyboard while typing.
+              marginBottom: keyboardOpen ? space.sm : insets.bottom + space.sm,
               padding: 6,
               paddingLeft: space.sm,
               borderRadius: radius.card,

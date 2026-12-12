@@ -8,7 +8,8 @@ import { View } from 'react-native';
 import { GuidedCamera } from '@/components/GuidedCamera';
 import { goBack } from '@/components/navigation';
 import { PhotoView, StatusPill } from '@/components/plant';
-import { AppText, BusyScreen, Card, Chip, IconButton, PrimaryButton, Screen, SectionTitle, StatTile } from '@/components/ui';
+import { AnalyzingScreen } from '@/components/AnalyzingScreen';
+import { AppText, Card, Chip, IconButton, PrimaryButton, Screen, SectionTitle, StatTile } from '@/components/ui';
 import { getPlant } from '@/db/repo';
 import type { Plant } from '@/db/types';
 import { identifier, type IdentifyResult } from '@/services/ai';
@@ -26,7 +27,7 @@ type Photos = { plant: string; root: string | null };
 type Analysis = IdentifyResult | null;
 type Stage =
   | { kind: 'camera' }
-  | { kind: 'analyzing' }
+  | { kind: 'analyzing'; uri: string | null }
   | { kind: 'notPlant'; photos: Photos; plant: Plant; analysis: Analysis }
   | { kind: 'questions'; photos: Photos; plant: Plant; analysis: Analysis }
   | { kind: 'result'; photos: Photos; plant: Plant; analysis: Analysis; result: HealthResult; answers: Record<string, string> };
@@ -56,13 +57,14 @@ export default function CheckInFlow() {
   }, []);
 
   const analyze = async ([plantUri, rootUri]: (string | null)[]) => {
-    setStage({ kind: 'analyzing' });
+    setStage({ kind: 'analyzing', uri: plantUri });
     const photos = { plant: await savePhoto(plantUri!), root: rootUri ? await savePhoto(rootUri) : null };
     const plant = await getPlant(db, plantId);
     if (!plant) return goBack();
     const [analysis] = await Promise.all([
       identifier.real ? identifier.identify(photos.plant).catch(() => null) : Promise.resolve(null),
-      new Promise((r) => setTimeout(r, 900)),
+      // Long enough for the scan screen to show what it checks.
+      new Promise((r) => setTimeout(r, 2400)),
     ]);
     setAnswers({});
     setStage({ kind: analysis && !analysis.isPlant ? 'notPlant' : 'questions', photos, plant, analysis });
@@ -88,9 +90,11 @@ export default function CheckInFlow() {
 
   if (stage.kind === 'analyzing') {
     return (
-      <BusyScreen
+      <AnalyzingScreen
         title="Looking at your plant…"
-        text="Checking it is a plant, which one, and for pests or spots. Runs on your phone."
+        text="Runs on your phone. Your photos stay here."
+        uri={stage.uri}
+        steps={['Checking it is a plant', 'Looking for pests and spots', 'Reading the leaves', 'Putting your result together']}
       />
     );
   }

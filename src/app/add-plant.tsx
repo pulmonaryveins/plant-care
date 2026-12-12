@@ -7,7 +7,8 @@ import { Pressable, TextInput, View } from 'react-native';
 import { GuidedCamera } from '@/components/GuidedCamera';
 import { goBack } from '@/components/navigation';
 import { PhotoView, PlantImage } from '@/components/plant';
-import { AppText, BusyScreen, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
+import { AnalyzingScreen } from '@/components/AnalyzingScreen';
+import { AppText, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
 import { identifier, type SpeciesMatch } from '@/services/ai';
 import { careSpeciesFor, identifyOnline, ONLINE_ERROR_TEXT, onlineAvailable, type OnlineError, type OnlineResult } from '@/services/ai/plantnet';
 import { allSpecies, getCareProfile } from '@/services/care/careBook';
@@ -21,7 +22,7 @@ import { glass, hexAlpha, inputText, radius, space, useColors } from '@/theme';
 type Source = 'plantnet' | 'local' | 'none';
 type Stage =
   | { kind: 'camera' }
-  | { kind: 'identifying'; online: boolean }
+  | { kind: 'identifying'; online: boolean; uri?: string; file?: string }
   | { kind: 'notPlant'; photo: string; source: Source }
   | { kind: 'confirm'; photo: string; matches: SpeciesMatch[]; source: Source; note: string | null };
 
@@ -105,7 +106,7 @@ export default function AddPlant() {
 
   const tryOnline = async (photo: string) => {
     await saveSetting(db, 'onlineRecognition', true);
-    setStage({ kind: 'identifying', online: true });
+    setStage({ kind: 'identifying', online: true, file: photo });
     setStage(await recognize(photo, true));
   };
 
@@ -121,7 +122,7 @@ export default function AddPlant() {
         shots={[{ title: 'Photograph your plant', hint: 'Get the whole plant in the frame, leaves and pot.' }]}
         onCancel={() => leave()}
         onDone={async ([uri]) => {
-          setStage({ kind: 'identifying', online });
+          setStage({ kind: 'identifying', online, uri: uri! });
           const photo = await savePhoto(uri!);
           setStage(await recognize(photo, online));
         }}
@@ -131,8 +132,15 @@ export default function AddPlant() {
 
   if (stage.kind === 'identifying') {
     return (
-      <BusyScreen
+      <AnalyzingScreen
         title="Recognising your plant…"
+        uri={stage.uri}
+        file={stage.file}
+        steps={
+          stage.online
+            ? ['Checking it is a plant', 'Asking Pl@ntNet', 'Matching it to your care guide']
+            : ['Checking it is a plant', 'Reading leaf shape and color', 'Comparing with known houseplants']
+        }
         progress={stage.online ? null : download}
         text={
           stage.online
