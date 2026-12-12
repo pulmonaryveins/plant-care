@@ -10,6 +10,7 @@ import Animated, {
   withDelay,
   withRepeat,
   withSequence,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -17,7 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePhotoUri } from '@/services/photos/usePhotoUri';
 import { hexAlpha, radius, space, useColors } from '@/theme';
 import { Backdrop } from './Backdrop';
-import { AppText, ProgressBar } from './ui';
+import { AppText, ProgressBar, type IconName } from './ui';
 
 const FRAME = 280;
 const STEP_MS = 1100;
@@ -29,12 +30,22 @@ const POINTS = [
   [0.26, 0.62],
   [0.72, 0.58],
 ] as const;
+/** Where care badges sit around the frame (left, top), for the care-plan variant. */
+const SLOTS = [
+  [-18, 34],
+  [FRAME - 26, 70],
+  [-18, FRAME - 120],
+  [FRAME - 26, FRAME - 86],
+  [FRAME / 2 - 22, -22],
+] as const;
 
 /**
  * "Looking at your plant" screen: the user's photo with a scan line sweeping over it, corner brackets, points
  * lighting up, and a checklist that ticks through what is being checked. The last step stays active until the
  * caller swaps this screen out. Purely visual: it does not know the real progress (except `progress`, for the
  * first-time model download). Reduce Motion: no sweeping or pulsing; steps still tick.
+ * With `icons` (one per step) it becomes the "building your care plan" screen: each step's icon pops onto the
+ * frame's edge as it starts. `done` ticks every step, for a finish just before the caller moves on.
  */
 export function AnalyzingScreen({
   title,
@@ -43,6 +54,9 @@ export function AnalyzingScreen({
   uri,
   file,
   progress,
+  icons,
+  done,
+  stepMs = STEP_MS,
 }: {
   title: string;
   text: string;
@@ -52,22 +66,26 @@ export function AnalyzingScreen({
   /** …or a stored photo file name. */
   file?: string | null;
   progress?: number | null;
+  icons?: IconName[];
+  done?: boolean;
+  stepMs?: number;
 }) {
   const c = useColors();
   const insets = useSafeAreaInsets();
   const still = useReducedMotion();
   const stored = usePhotoUri(file ?? null);
   const photo = uri ?? stored;
-  const [step, setStep] = useState(0);
+  const [tick, setTick] = useState(0);
+  const step = done ? steps.length : tick;
 
   const scan = useSharedValue(still ? 0.5 : 0);
   useEffect(() => {
     if (!still) scan.set(withRepeat(withTiming(1, { duration: 1800, easing: Easing.inOut(Easing.quad) }), -1, true));
   }, [still, scan]);
   useEffect(() => {
-    const t = setInterval(() => setStep((s) => Math.min(s + 1, steps.length - 1)), STEP_MS);
+    const t = setInterval(() => setTick((s) => Math.min(s + 1, steps.length - 1)), stepMs);
     return () => clearInterval(t);
-  }, [steps.length]);
+  }, [steps.length, stepMs]);
 
   const line = useAnimatedStyle(() => ({ transform: [{ translateY: scan.get() * (FRAME - 2) }] }));
   const band = useAnimatedStyle(() => ({ transform: [{ translateY: scan.get() * (FRAME - 2) - 48 }] }));
@@ -77,9 +95,10 @@ export function AnalyzingScreen({
       <Backdrop />
       <View
         accessible
-        accessibilityLabel={`${title} ${steps[step]}`}
+        accessibilityLabel={`${title} ${steps[step] ?? 'Done'}`}
         aria-live="polite"
         style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: space.xl, paddingTop: insets.top + space.xl, gap: space.xl }}>
+        <View style={{ width: FRAME, height: FRAME }}>
         <View style={{ width: FRAME, height: FRAME, borderRadius: radius.card, overflow: 'hidden', backgroundColor: c.brandSoft }}>
           {photo ? (
             <Image source={{ uri: photo }} contentFit="cover" style={StyleSheet.absoluteFill} accessibilityIgnoresInvertColors />
@@ -90,12 +109,16 @@ export function AnalyzingScreen({
           )}
           {/* Light wash so the white marks read on any photo. */}
           <View style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(0,0,0,0.18)' }]} />
-          {POINTS.map(([x, y], i) => (
+          {!icons && POINTS.map(([x, y], i) => (
             <Point key={i} x={x * FRAME} y={y * FRAME} delay={i * 350} still={still} color={c.brand} />
           ))}
           <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: 48, backgroundColor: hexAlpha(c.brand, 0.22) }, band]} />
           <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height: 2, backgroundColor: c.brand }, line]} />
           <Corners />
+        </View>
+          {icons?.map((icon, i) => (
+            <Badge key={icon} icon={icon} shown={i <= step} slot={SLOTS[i % SLOTS.length]} still={still} />
+          ))}
         </View>
 
         <View style={{ width: '100%', maxWidth: 360, gap: space.md }}>
@@ -142,6 +165,26 @@ function Step({ label, state, still }: { label: string; state: 'done' | 'active'
         {label}
       </AppText>
     </View>
+  );
+}
+
+/** A care icon that pops onto the frame's edge when its step starts. */
+function Badge({ icon, shown, slot, still }: { icon: IconName; shown: boolean; slot: readonly [number, number]; still: boolean }) {
+  const c = useColors();
+  const v = useSharedValue(0);
+  useEffect(() => {
+    v.set(still ? (shown ? 1 : 0) : withSpring(shown ? 1 : 0, { damping: 12, stiffness: 180 }));
+  }, [shown, still, v]);
+  const style = useAnimatedStyle(() => ({ opacity: Math.min(1, v.get()), transform: [{ scale: v.get() }] }));
+  return (
+    <Animated.View
+      aria-hidden
+      style={[
+        { position: 'absolute', left: slot[0], top: slot[1], width: 44, height: 44, borderRadius: 22, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, boxShadow: c.shadow, alignItems: 'center', justifyContent: 'center' },
+        style,
+      ]}>
+      <Ionicons name={icon} size={22} color={c.brandText} />
+    </Animated.View>
   );
 }
 

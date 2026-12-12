@@ -2,6 +2,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { View } from 'react-native';
 
+import { Float, MiniChip, OnboardingProgress } from '@/components/onboarding';
 import { PlantImage } from '@/components/plant';
 import { AppText, Card, IconBubble, PrimaryButton, Screen } from '@/components/ui';
 import { getPlant } from '@/db/repo';
@@ -40,16 +41,30 @@ export default function Ready() {
   ].filter(Boolean) as { icon: 'water-outline' | 'notifications-outline' | 'camera-outline'; text: string }[];
 
   return (
-    <Screen title={plant ? 'Care plan ready' : 'You are all set'}>
+    <Screen
+      title={plant ? 'Care plan ready' : 'You are all set'}
+      subtitle={plant ? 'Here is what happens next.' : undefined}>
+      <OnboardingProgress step={4} />
       {plant ? (
-        <Card tone="brand" style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
-          <View style={{ borderRadius: 40, borderWidth: 3, borderColor: c.brand }}>
-            <PlantImage plant={plant} size={72} round />
+        <View style={{ alignItems: 'center', gap: space.md, paddingVertical: space.md }}>
+          <View style={{ width: 200, height: 160, alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ borderRadius: 999, borderWidth: 4, borderColor: c.brand, padding: 4 }}>
+              <PlantImage plant={plant} size={120} round />
+            </View>
+            <View style={{ position: 'absolute', right: 28, bottom: 14 }}>
+              <IconBubble icon="checkmark" tone="solid" size={40} />
+            </View>
+            <Float style={{ position: 'absolute', left: -24, top: 6 }}>
+              <MiniChip icon="water" text={`Every ${plant.waterIntervalDays} days`} fg={c.waterText} bg={c.waterSoft} />
+            </Float>
+            <Float delay={800} style={{ position: 'absolute', right: -28, top: 30 }}>
+              <MiniChip icon="heart" text="Healthy" fg={c.brandText} bg={c.brandSoft} />
+            </Float>
           </View>
-          <AppText variant="title" style={{ flex: 1 }} numberOfLines={2}>
+          <AppText variant="title" style={{ textAlign: 'center' }} numberOfLines={2}>
             {plant.nickname}
           </AppText>
-        </Card>
+        </View>
       ) : (
         <AppText color="textSecondary">Add your first plant any time from the Garden tab.</AppText>
       )}

@@ -3,17 +3,19 @@ import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
 import { View } from 'react-native';
 
+import { AppMark, Float, MiniChip, OnboardingProgress } from '@/components/onboarding';
 import { AppText, Card, Chip, IconBubble, PrimaryButton, Screen } from '@/components/ui';
 import { DIGEST_TIMES } from '@/config/app';
 import { openCalendarReminder, usesCalendarReminder } from '@/services/notifications/calendar';
 import { requestNotificationPermission } from '@/services/notifications/schedule';
 import { saveSetting, useAppStore } from '@/store/app';
-import { space } from '@/theme';
+import { hexAlpha, radius, space, useColors } from '@/theme';
 
 export default function Permissions() {
   const db = useSQLiteContext();
   const [camera, requestCamera] = useCameraPermissions();
   const settings = useAppStore((s) => s.settings);
+  const c = useColors();
 
   const allowCamera = async () => {
     const r = await requestCamera();
@@ -24,7 +26,29 @@ export default function Permissions() {
   };
 
   return (
-    <Screen title={usesCalendarReminder ? 'Daily reminder' : 'Two quick permissions'}>
+    <Screen
+      title={usesCalendarReminder ? 'Daily reminder' : 'Two quick permissions'}
+      subtitle="One nudge a day, only when a plant needs you.">
+      <OnboardingProgress step={2} />
+      {/* Picture: the reminder as it shows on the phone. */}
+      <View aria-hidden style={{ height: 150, borderRadius: radius.card, backgroundColor: hexAlpha(c.brandSoft, 0.7), alignItems: 'center', justifyContent: 'center', gap: space.sm }}>
+        <Float>
+          <View style={{ width: 260, maxWidth: '86%', flexDirection: 'row', gap: space.md, alignItems: 'center', padding: space.md, borderRadius: radius.card, backgroundColor: c.surface, borderWidth: 1, borderColor: c.border, boxShadow: c.shadow }}>
+            <AppMark size={36} />
+            <View style={{ flex: 1 }}>
+              <AppText variant="caption" style={{ fontWeight: '700' }}>
+                Plant care · {settings.digestTime}
+              </AppText>
+              <AppText variant="caption" color="textSecondary">
+                2 plants need water today
+              </AppText>
+            </View>
+          </View>
+        </Float>
+        <Float delay={700}>
+          <MiniChip icon="calendar" text="Only on days with tasks" fg={c.waterText} bg={c.waterSoft} />
+        </Float>
+      </View>
       {/* Web: Safari asks for the camera itself the first time it is used. */}
       {usesCalendarReminder ? null : (
         <Card>

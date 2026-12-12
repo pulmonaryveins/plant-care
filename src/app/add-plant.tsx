@@ -8,13 +8,13 @@ import { GuidedCamera } from '@/components/GuidedCamera';
 import { goBack } from '@/components/navigation';
 import { PhotoView, PlantImage } from '@/components/plant';
 import { AnalyzingScreen } from '@/components/AnalyzingScreen';
-import { AppText, Card, Chip, PrimaryButton, Screen, SectionTitle } from '@/components/ui';
+import { AppText, Card, Chip, PrimaryButton, Screen, SectionTitle, type IconName } from '@/components/ui';
 import { identifier, type SpeciesMatch } from '@/services/ai';
 import { careSpeciesFor, identifyOnline, ONLINE_ERROR_TEXT, onlineAvailable, type OnlineError, type OnlineResult } from '@/services/ai/plantnet';
 import { allSpecies, getCareProfile } from '@/services/care/careBook';
 import { buildCarePlan, createPlant, type Drainage, type Light } from '@/services/care/plants';
 import { deletePhoto, savePhoto } from '@/services/photos/photoStore';
-import { toDayKey } from '@/services/scheduling/dates';
+import { relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
 import { afterChange, saveSetting, useAppStore } from '@/store/app';
 import { glass, hexAlpha, inputText, radius, space, useColors } from '@/theme';
 
@@ -28,6 +28,9 @@ type Stage =
 
 const describe = (r: OnlineResult) =>
   r.commonNames[0] ? `${r.commonNames[0].toLowerCase()} (${r.scientificName})` : r.scientificName;
+
+/** How long each care-plan step shows while the plan is built. */
+const PLAN_STEP_MS = 700;
 
 /** Below this the best guess is shown as unsure. */
 const UNSURE = 0.3;
@@ -57,6 +60,8 @@ export default function AddPlant() {
   const [light, setLight] = useState<Light>('medium');
   const [drainage, setDrainage] = useState<Drainage>('yes');
   const [saving, setSaving] = useState(false);
+  const [planning, setPlanning] = useState<{ steps: string[]; icons: IconName[]; done: boolean } | null>(null);
+  const digestTime = useAppStore((s) => s.settings.digestTime);
 
   // On-phone recognition: start loading the model while the user takes the photo (first time: one download).
   // Skipped when Pl@ntNet is on, so nobody downloads 89 MB they don't need.
@@ -191,20 +196,52 @@ export default function AddPlant() {
     if (!profile) return;
     setSaving(true);
     const today = toDayKey(new Date());
-    const id = await createPlant(
-      db,
-      {
-        nickname: nickname.trim() || profile.commonName,
-        speciesKey: profile.key,
-        photoFile: stage.photo,
-        plan: buildCarePlan(profile, light, drainage, careDays, today),
-      },
-      new Date(),
-    );
-    await afterChange(db);
+    const plan = buildCarePlan(profile, light, drainage, careDays, today);
+    const lightLabel = LIGHTS.find((l) => l.key === light)!.label.toLowerCase();
+    const shown = [
+      { icon: 'water' as const, text: `Water every ${plan.waterIntervalDays} days` },
+      { icon: 'sunny' as const, text: `Care tuned for ${lightLabel.replace(' light', '')} light` },
+      { icon: 'calendar' as const, text: `First watering ${relativeDayLabel(plan.nextWaterDate, today).toLowerCase()}` },
+      plan.steps.length > 0 && { icon: 'list' as const, text: `${plan.steps.length} setup step${plan.steps.length > 1 ? 's' : ''} for Today` },
+      { icon: 'notifications' as const, text: `Reminder at ${digestTime}` },
+    ].filter((x) => !!x);
+    setPlanning({ steps: shown.map((x) => x.text), icons: shown.map((x) => x.icon), done: false });
+    const wait = (ms: number) => new Promise((res) => setTimeout(res, ms));
+    let id: number;
+    try {
+      [id] = await Promise.all([
+      createPlant(db, { nickname: nickname.trim() || profile.commonName, speciesKey: profile.key, photoFile: stage.photo, plan }, new Date()).then(
+        async (newId) => {
+          await afterChange(db);
+          return newId;
+        },
+      ),
+      wait(shown.length * PLAN_STEP_MS),
+      ]);
+    } catch {
+      setPlanning(null);
+      setSaving(false);
+      return;
+    }
+    setPlanning((p) => p && { ...p, done: true });
+    await wait(600);
     if (onboarding) router.replace(`/onboarding/ready?plantId=${id}`);
     else goBack();
   };
+
+  if (planning) {
+    return (
+      <AnalyzingScreen
+        title="Building your care plan"
+        text={`Made for your ${profile?.commonName ?? 'plant'}.`}
+        steps={planning.steps}
+        icons={planning.icons}
+        done={planning.done}
+        stepMs={PLAN_STEP_MS}
+        file={stage.photo}
+      />
+    );
+  }
 
   return (
     <Screen title={stage.matches.length > 0 ? 'Is it one of these?' : 'Which plant is it?'}>
