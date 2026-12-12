@@ -166,7 +166,8 @@ export function TaskRow({ task, plant, onToggle }: { task: CareTask; plant?: Pla
         </AppText>
         {plant ? (
           <AppText variant="caption" color="textSecondary" numberOfLines={1}>
-            {plant.nickname}
+            {/* "Water Sid" already names the plant; then show what it is instead. */}
+            {task.title.includes(plant.nickname) ? getCareProfile(plant.speciesKey).commonName : plant.nickname}
           </AppText>
         ) : null}
       </View>

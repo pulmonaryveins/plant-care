@@ -1,58 +1,64 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useSQLiteContext } from 'expo-sqlite';
-import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
+import { BarChart, SegmentBar, type Bar } from '@/components/charts';
 import { Bouncy } from '@/components/motion';
 import { PlantImage, STATUS_META, TaskRow } from '@/components/plant';
-import { AppText, Card, IconBubble, IconButton, PrimaryButton, Pill, ProgressBar, Screen, SectionTitle, type IconName } from '@/components/ui';
-import { latestCheckInDays, listPlants, listTasksForDay } from '@/db/repo';
-import type { CareTask, Plant } from '@/db/types';
+import { AppText, Card, IconBubble, IconButton, PrimaryButton, ProgressBar, Screen, SectionTitle, type IconName } from '@/components/ui';
+import { careLogStampsSince, latestCheckInDays, listPlants, listTasksForDay } from '@/db/repo';
+import type { CareTask, DayKey, Plant } from '@/db/types';
 import { useDbQuery } from '@/db/useDbQuery';
-import { getCareProfile } from '@/services/care/careBook';
-import { groupTasks, needsAttention, nextTaskLabel, onVacation, plantsDueForCheckIn } from '@/services/care/overview';
+import { activityByDay, healthCounts, waterForecast, type DayCount } from '@/services/care/insights';
+import { groupTasks, onVacation, plantsDueForCheckIn } from '@/services/care/overview';
 import { setTaskDone, syncTasks } from '@/services/care/tasks';
 import { greeting } from '@/services/greeting';
-import { estimateMinutes, formatDay, toDayKey } from '@/services/scheduling/dates';
+import { addDays, estimateMinutes, formatDay, fromDayKey, toDayKey } from '@/services/scheduling/dates';
 import { afterChange, useAppStore } from '@/store/app';
-import { glass, hexAlpha, radius, space, useColors } from '@/theme';
-
-const SEVERITY = { attention: 0, watch: 1, healthy: 2 } as const;
+import { glass, radius, space, useColors } from '@/theme';
 
 export default function TodayScreen() {
   const db = useSQLiteContext();
-  const c = useColors();
   const settings = useAppStore((s) => s.settings);
   const now = new Date();
   const today = toDayKey(now);
   const data = useDbQuery(`today:${today}`, async (d) => {
     await syncTasks(d, today);
-    return { plants: await listPlants(d), tasks: await listTasksForDay(d, today), latest: await latestCheckInDays(d) };
+    return {
+      plants: await listPlants(d),
+      tasks: await listTasksForDay(d, today),
+      latest: await latestCheckInDays(d),
+      activity: await careLogStampsSince(d, addDays(today, -6)),
+    };
   });
-  const dateLabel = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const eyebrow = now.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  const addButton = <IconButton icon="add" label="Add a plant" onPress={() => router.push('/add-plant')} />;
 
-  const header = (open: number | null) => (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-      <View style={{ flex: 1, gap: 2 }}>
-        <AppText variant="caption" color="textSecondary">
-          {greeting(now)} · {dateLabel}
-        </AppText>
-        <AppText variant="largeTitle" accessibilityRole="header" aria-level={1}>
-          {open === 0 ? 'All done for today' : "It's plant care time!"}
-        </AppText>
-      </View>
-      <IconButton icon="add" label="Add a plant" onPress={() => router.push('/add-plant')} />
-    </View>
-  );
+  if (!data) {
+    return (
+      <Screen eyebrow={eyebrow} title={greeting(now)} action={addButton}>
+        {null}
+      </Screen>
+    );
+  }
 
-  if (!data) return <Screen>{header(null)}</Screen>;
-
-  const { plants, tasks, latest } = data;
+  const { plants, tasks, latest, activity } = data;
   const byId = new Map(plants.map((p) => [p.id, p]));
   const open = tasks.filter((t) => t.doneAt === null);
+  const done = tasks.length - open.length;
   const groups = groupTasks(tasks);
   const dueCheckIns = plantsDueForCheckIn(plants, latest, settings.checkInCadence, today);
+  const minutes = estimateMinutes(open.map((t) => t.kind));
+  const subtitle =
+    plants.length === 0
+      ? 'Add a plant to get started.'
+      : tasks.length === 0
+        ? 'Nothing to do today.'
+        : open.length === 0
+          ? 'All care done for today.'
+          : `${open.length} ${open.length === 1 ? 'task' : 'tasks'} left · about ${minutes} min`;
 
   const toggle = async (t: CareTask) => {
     await setTaskDone(db, t, t.doneAt === null, new Date());
@@ -64,10 +70,7 @@ export default function TodayScreen() {
   };
 
   return (
-    <Screen>
-      {header(plants.length > 0 ? open.length : null)}
-      <QuickActions checkInDue={dueCheckIns.length > 0} />
-
+    <Screen eyebrow={eyebrow} title={greeting(now)} subtitle={subtitle} action={addButton}>
       {plants.length === 0 ? (
         <Card style={{ alignItems: 'center', paddingVertical: space.xl }}>
           <IconBubble icon="leaf" size={72} />
@@ -83,7 +86,8 @@ export default function TodayScreen() {
         </Card>
       ) : (
         <>
-          <Stats plants={plants} done={tasks.length - open.length} total={tasks.length} minutes={estimateMinutes(open.map((t) => t.kind))} />
+          <Kpis plants={plants} done={done} total={tasks.length} />
+          <QuickActions checkInDue={dueCheckIns.length > 0} />
           {onVacation(settings, today) ? (
             <Card tone="brand" style={{ flexDirection: 'row', gap: space.md, alignItems: 'center' }}>
               <IconBubble icon="airplane-outline" tone="solid" />
@@ -95,62 +99,80 @@ export default function TodayScreen() {
               </View>
             </Card>
           ) : null}
-          <FeaturedPlant plants={plants} tasks={open} today={today} onToggle={toggle} />
-          <TaskGroup title="Water" tasks={groups.water} byId={byId} onToggle={toggle} />
-          <TaskGroup title="Plan steps" tasks={groups.planSteps} byId={byId} onToggle={toggle} />
-          <TaskGroup title="Other care" tasks={groups.other} byId={byId} onToggle={toggle} />
-          {open.length > 1 ? (
-            <View style={{ flexDirection: 'row' }}>
-              <PrimaryButton label="Mark all done" icon="checkmark-done" onPress={markAll} />
+
+          {tasks.length > 0 ? (
+            <View style={{ gap: space.md }}>
+              <SectionTitle caption={`${done} of ${tasks.length} done`}>Today&apos;s tasks</SectionTitle>
+              <TaskGroup title="Water" hint="Feel the soil first. Water only if the top is dry." tasks={groups.water} byId={byId} onToggle={toggle} />
+              <TaskGroup title="Plan steps" tasks={groups.planSteps} byId={byId} onToggle={toggle} />
+              <TaskGroup title="Other care" tasks={groups.other} byId={byId} onToggle={toggle} />
+              {open.length > 1 ? (
+                <View style={{ flexDirection: 'row' }}>
+                  <PrimaryButton label="Mark all done" icon="checkmark-done" variant="secondary" onPress={markAll} />
+                </View>
+              ) : null}
             </View>
           ) : null}
+
+          {dueCheckIns.length > 0 ? <CheckInsDue plants={dueCheckIns} /> : null}
+
+          <View style={{ gap: space.md }}>
+            <SectionTitle caption="How your garden is doing" action={{ label: 'Garden', onPress: () => router.push('/garden') }}>
+              Overview
+            </SectionTitle>
+            <HealthCard plants={plants} />
+            <WaterCard plants={plants} today={today} />
+            <ActivityCard stamps={activity} today={today} />
+          </View>
         </>
       )}
-
-      {dueCheckIns.length > 0 ? (
-        <Card>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-            <IconBubble icon="scan-outline" tone="ai" />
-            <View style={{ flex: 1 }}>
-              <SectionTitle>Photo check-in due</SectionTitle>
-              <AppText variant="caption" color="textSecondary">
-                Two quick photos help spot problems early.
-              </AppText>
-            </View>
-          </View>
-          {dueCheckIns.map((p) => (
-            <Bouncy
-              key={p.id}
-              onPress={() => router.push({ pathname: '/check-in/[plantId]', params: { plantId: String(p.id) } })}
-              accessibilityRole="button"
-              accessibilityLabel={`Start check-in for ${p.nickname}`}
-              style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52 }}>
-              <View style={{ width: 44, height: 44 }}>
-                <PlantImage plant={p} size={44} round />
-              </View>
-              <AppText variant="headline" style={{ flex: 1 }}>
-                {p.nickname}
-              </AppText>
-              <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
-            </Bouncy>
-          ))}
-        </Card>
-      ) : null}
     </Screen>
   );
 }
 
-/** Glass panel of four shortcuts; the most useful one right now is highlighted. */
+/** One card, three numbers side by side, and today's progress underneath. */
+function Kpis({ plants, done, total }: { plants: Plant[]; done: number; total: number }) {
+  const c = useColors();
+  const health = healthCounts(plants);
+  const items = [
+    { value: String(plants.length), label: plants.length === 1 ? 'Plant' : 'Plants' },
+    { value: String(health.watch + health.attention), label: 'Need care' },
+    { value: `${done}/${total}`, label: 'Tasks done' },
+  ];
+  return (
+    <Card style={{ gap: space.md }}>
+      <View style={{ flexDirection: 'row' }}>
+        {items.map((k, i) => (
+          <View
+            key={k.label}
+            accessible
+            accessibilityLabel={`${k.label}: ${k.value}`}
+            style={{ flex: 1, minWidth: 0, gap: 2, paddingLeft: i === 0 ? 0 : space.md, borderLeftWidth: i === 0 ? 0 : 1, borderLeftColor: c.border }}>
+            <AppText variant="title" numberOfLines={1} style={{ fontSize: 26, fontWeight: '700' }}>
+              {k.value}
+            </AppText>
+            <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+              {k.label}
+            </AppText>
+          </View>
+        ))}
+      </View>
+      <ProgressBar value={total === 0 ? 1 : done / total} label={total === 0 ? 'Nothing due today' : `${done} of ${total} tasks done`} />
+    </Card>
+  );
+}
+
+/** Four shortcuts; the most useful one right now is filled. */
 function QuickActions({ checkInDue }: { checkInDue: boolean }) {
   const c = useColors();
   const actions: { label: string; icon: IconName; go: () => void; hot: boolean }[] = [
-    { label: 'Check-in', icon: 'scan', go: () => router.push('/check-in'), hot: checkInDue },
-    { label: 'Add plant', icon: 'add-circle', go: () => router.push('/add-plant'), hot: !checkInDue },
-    { label: 'Ask', icon: 'chatbubble-ellipses', go: () => router.push('/ask'), hot: false },
-    { label: 'Garden', icon: 'leaf', go: () => router.push('/garden'), hot: false },
+    { label: 'Check-in', icon: 'scan-outline', go: () => router.push('/check-in'), hot: checkInDue },
+    { label: 'Add plant', icon: 'add-circle-outline', go: () => router.push('/add-plant'), hot: !checkInDue },
+    { label: 'Ask', icon: 'chatbubble-ellipses-outline', go: () => router.push('/ask'), hot: false },
+    { label: 'Garden', icon: 'leaf-outline', go: () => router.push('/garden'), hot: false },
   ];
   return (
-    <View style={[glass(c), { flexDirection: 'row', gap: 6, padding: space.sm, borderRadius: radius.card }]}>
+    <View style={{ flexDirection: 'row', gap: space.sm }}>
       {actions.map((a) => (
         <Bouncy
           key={a.label}
@@ -158,16 +180,8 @@ function QuickActions({ checkInDue }: { checkInDue: boolean }) {
           accessibilityRole="button"
           accessibilityLabel={a.label}
           style={[
-            {
-              flex: 1,
-              minWidth: 0,
-              alignItems: 'center',
-              gap: 6,
-              paddingVertical: space.md,
-              paddingHorizontal: 2,
-              borderRadius: 18,
-              backgroundColor: a.hot ? c.brand : hexAlpha(c.textSecondary, 0.1),
-            },
+            a.hot ? { backgroundColor: c.brand, borderWidth: 1, borderColor: c.brand } : glass(c),
+            { flex: 1, minWidth: 0, alignItems: 'center', gap: 6, paddingVertical: space.md, paddingHorizontal: 2, borderRadius: radius.small },
           ]}>
           <Ionicons name={a.icon} size={22} color={a.hot ? c.onBrand : c.text} />
           <AppText variant="caption" numberOfLines={1} style={{ fontWeight: '600', color: a.hot ? c.onBrand : c.text }}>
@@ -179,131 +193,141 @@ function QuickActions({ checkInDue }: { checkInDue: boolean }) {
   );
 }
 
-/** Two glass tiles: the garden at a glance, and today's progress. */
-function Stats({ plants, done, total, minutes }: { plants: Plant[]; done: number; total: number; minutes: number }) {
-  const c = useColors();
-  const attention = plants.filter(needsAttention).length;
-  const left = total - done;
-  return (
-    <View style={{ flexDirection: 'row', gap: space.md }}>
-      <View
-        accessible
-        accessibilityLabel={`${plants.length} plants, ${attention} need attention`}
-        style={[glass(c), { flex: 1, minWidth: 0, borderRadius: radius.card, padding: space.md, gap: space.sm }]}>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-          <AppText variant="largeTitle">{plants.length}</AppText>
-          <AppText variant="caption" color="textSecondary">
-            {plants.length === 1 ? 'plant' : 'plants'}
-          </AppText>
-        </View>
-        <Pill icon="checkmark-circle" text={`${plants.length - attention} healthy`} fg={c.brandText} bg={c.brandSoft} />
-        <Pill icon="alert-circle" text={`${attention} need care`} fg={c.attentionText} bg={c.attentionSoft} />
-      </View>
-      <View style={[glass(c), { flex: 1, minWidth: 0, borderRadius: radius.card, padding: space.md, gap: space.sm, justifyContent: 'space-between' }]}>
-        <View accessible accessibilityLiveRegion="polite" accessibilityLabel={total === 0 ? 'Nothing due today' : `${done} of ${total} tasks done`}>
-          <AppText variant="largeTitle">
-            {done}
-            <AppText variant="title" color="textSecondary">
-              /{total}
-            </AppText>
-          </AppText>
-          <AppText variant="caption" color="textSecondary" numberOfLines={2}>
-            {total === 0 ? 'Nothing due today' : left === 0 ? 'All care done' : `tasks done · about ${minutes} min left`}
-          </AppText>
-        </View>
-        <ProgressBar value={total === 0 ? 1 : done / total} label={`${done} of ${total} tasks done`} />
-      </View>
-    </View>
-  );
-}
-
-function FeaturedPlant({ plants, tasks, today, onToggle }: { plants: Plant[]; tasks: CareTask[]; today: string; onToggle: (t: CareTask) => void }) {
-  const c = useColors();
-  const sorted = [...plants].sort((a, b) => SEVERITY[a.status] - SEVERITY[b.status]);
-  const [index, setIndex] = useState(0);
-  const plant = sorted[index % sorted.length];
-  const water = tasks.find((t) => t.plantId === plant.id && t.kind === 'water');
-  const meta = STATUS_META[plant.status];
-  const species = getCareProfile(plant.speciesKey).commonName;
-  const step = (d: number) => setIndex((i) => (i + d + sorted.length) % sorted.length);
-
-  return (
-    <View style={[glass(c), { borderRadius: 28, padding: space.lg, gap: space.md, overflow: 'hidden' }]}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}>
-        <View style={{ flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
-          <Pill icon={meta.icon} text={meta.label} fg={c[meta.fg]} bg={c[meta.bg]} />
-          <Pill icon="water-outline" text={nextTaskLabel(plant, today)} fg={c.waterText} bg={c.waterSoft} />
-        </View>
-        {sorted.length > 1 ? (
-          <View style={{ flexDirection: 'row', gap: space.sm }}>
-            <IconButton icon="arrow-back" label="Previous plant" onPress={() => step(-1)} />
-            <IconButton icon="arrow-forward" label="Next plant" solid onPress={() => step(1)} />
-          </View>
-        ) : null}
-      </View>
-
-      <Bouncy
-        onPress={() => router.push(`/plant/${plant.id}`)}
-        accessibilityRole="button"
-        accessibilityLabel={`${plant.nickname}, ${species}, ${meta.label}`}
-        accessibilityHint="Opens plant details"
-        scaleTo={0.98}>
-        <AppText variant="title" numberOfLines={2} style={{ fontSize: 26, fontWeight: '700' }}>
-          {plant.nickname}
-        </AppText>
-        <AppText color="textSecondary">{species}</AppText>
-      </Bouncy>
-
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: water ? 'flex-start' : 'center', gap: space.md }}>
-        <View style={{ flex: 1, minWidth: 0, maxWidth: water ? 200 : 280 }}>
-          <PlantImage plant={plant} size="100%" />
-          {water ? (
-            <View
-              style={[
-                glass(c, true),
-                { position: 'absolute', left: space.sm, bottom: space.sm, flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space.md, paddingVertical: 6, borderRadius: radius.pill, transform: [{ rotate: '-6deg' }] },
-              ]}>
-              <Ionicons name="water" size={14} color={c.waterText} />
-              <AppText variant="caption" style={{ fontWeight: '600' }}>
-                I need water!
-              </AppText>
-            </View>
-          ) : null}
-        </View>
-        {water ? (
-          <View style={[glass(c), { width: 68, borderRadius: 34, padding: 6, gap: space.sm, alignItems: 'center' }]}>
-            <Bouncy
-              onPress={() => onToggle(water)}
-              accessibilityRole="button"
-              accessibilityLabel={`Mark ${plant.nickname} as watered`}
-              accessibilityHint="Feel the soil first; water only if the top is dry"
-              scaleTo={0.9}
-              style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: c.brand, alignItems: 'center', justifyContent: 'center' }}>
-              <Ionicons name="water" size={26} color={c.onBrand} />
-            </Bouncy>
-            <AppText variant="caption" color="textSecondary" style={{ textAlign: 'center', paddingBottom: 6 }}>
-              Water
-            </AppText>
-          </View>
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-function TaskGroup({ title, tasks, byId, onToggle }: { title: string; tasks: CareTask[]; byId: Map<number, Plant>; onToggle: (t: CareTask) => void }) {
+function TaskGroup({ title, hint, tasks, byId, onToggle }: { title: string; hint?: string; tasks: CareTask[]; byId: Map<number, Plant>; onToggle: (t: CareTask) => void }) {
   if (tasks.length === 0) return null;
   return (
     <View style={{ gap: space.sm }}>
-      <SectionTitle>{title}</SectionTitle>
-      {title === 'Water' ? (
-        <AppText variant="caption" color="textSecondary">
-          Feel the soil first. Water only if the top is dry; skip it if it is still damp.
+      <View style={{ gap: 2 }}>
+        <AppText variant="headline" accessibilityRole="header" aria-level={3}>
+          {title}
         </AppText>
-      ) : null}
+        {hint ? (
+          <AppText variant="caption" color="textSecondary">
+            {hint}
+          </AppText>
+        ) : null}
+      </View>
       {tasks.map((t) => (
         <TaskRow key={t.id} task={t} plant={byId.get(t.plantId)} onToggle={() => onToggle(t)} />
       ))}
     </View>
+  );
+}
+
+function CheckInsDue({ plants }: { plants: Plant[] }) {
+  const c = useColors();
+  return (
+    <View style={{ gap: space.md }}>
+      <SectionTitle caption="Two quick photos help spot problems early." action={{ label: 'All', onPress: () => router.push('/check-in') }}>
+        Photo check-ins due
+      </SectionTitle>
+      <Card style={{ paddingVertical: space.sm, gap: 0 }}>
+        {plants.map((p, i) => (
+          <Bouncy
+            key={p.id}
+            onPress={() => router.push({ pathname: '/check-in/[plantId]', params: { plantId: String(p.id) } })}
+            accessibilityRole="button"
+            accessibilityLabel={`Start check-in for ${p.nickname}`}
+            scaleTo={0.98}
+            style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 56, borderTopWidth: i === 0 ? 0 : 1, borderTopColor: c.border }}>
+            <View style={{ width: 40, height: 40 }}>
+              <PlantImage plant={p} size={40} round />
+            </View>
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <AppText variant="headline" numberOfLines={1}>
+                {p.nickname}
+              </AppText>
+              <AppText variant="caption" color="textSecondary">
+                {STATUS_META[p.status].label}
+              </AppText>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={c.textSecondary} />
+          </Bouncy>
+        ))}
+      </Card>
+    </View>
+  );
+}
+
+/** Card with a chart title, the headline number and the chart. */
+function ChartCard({ title, value, unit, children }: { title: string; value: string; unit: string; children: ReactNode }) {
+  return (
+    <Card style={{ gap: space.md }}>
+      <View style={{ gap: 2 }}>
+        <AppText variant="headline" accessibilityRole="header" aria-level={3}>
+          {title}
+        </AppText>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
+          <AppText variant="title" style={{ fontSize: 26, fontWeight: '700' }}>
+            {value}
+          </AppText>
+          <AppText variant="caption" color="textSecondary">
+            {unit}
+          </AppText>
+        </View>
+      </View>
+      {children}
+    </Card>
+  );
+}
+
+function HealthCard({ plants }: { plants: Plant[] }) {
+  const c = useColors();
+  const h = healthCounts(plants);
+  const total = h.healthy + h.watch + h.attention;
+  return (
+    <ChartCard title="Plant health" value={total === 0 ? '0%' : `${Math.round((h.healthy / total) * 100)}%`} unit="healthy">
+      <SegmentBar
+        unit="plants"
+        segments={(['healthy', 'watch', 'attention'] as const).map((s) => ({
+          key: s,
+          label: STATUS_META[s].label,
+          value: h[s],
+          color: c[STATUS_META[s].fg],
+          icon: STATUS_META[s].icon,
+        }))}
+      />
+    </ChartCard>
+  );
+}
+
+const dayName = (day: DayKey, style: 'short' | 'long') => fromDayKey(day).toLocaleDateString('en-US', { weekday: style });
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+function toBars(days: DayCount[], today: DayKey, describe: (d: DayCount, name: string) => string): Bar[] {
+  return days.map((d) => ({
+    key: d.day,
+    label: d.day === today ? 'Today' : dayName(d.day, 'short'),
+    value: d.count,
+    description: describe(d, d.day === today ? 'Today' : dayName(d.day, 'long')),
+  }));
+}
+
+function WaterCard({ plants, today }: { plants: Plant[]; today: DayKey }) {
+  const c = useColors();
+  const { days, overdue } = waterForecast(plants, today);
+  const week = days.reduce((n, d) => n + d.count, 0);
+  const bars = toBars(days, today, (d, name) =>
+    `${name}: ${plural(d.count, 'plant', 'plants')} to water${d.day === today && overdue > 0 ? ` (${overdue} overdue)` : ''}`,
+  );
+  return (
+    <ChartCard title="Watering, next 7 days" value={String(week)} unit={week === 1 ? 'plant due' : 'plants due'}>
+      <BarChart bars={bars} color={c.waterText} initial={0} />
+    </ChartCard>
+  );
+}
+
+function ActivityCard({ stamps, today }: { stamps: string[]; today: DayKey }) {
+  const c = useColors();
+  const days = activityByDay(stamps, today);
+  const week = days.reduce((n, d) => n + d.count, 0);
+  const bars = toBars(days, today, (d, name) => `${name}: ${plural(d.count, 'care action', 'care actions')}`);
+  return (
+    <ChartCard title="Care activity, last 7 days" value={String(week)} unit={week === 1 ? 'action' : 'actions'}>
+      <BarChart bars={bars} color={c.brand} />
+      <AppText variant="caption" color="textSecondary">
+        Watering, plan steps and check-ins you logged.
+      </AppText>
+    </ChartCard>
   );
 }

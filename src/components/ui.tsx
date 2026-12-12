@@ -23,18 +23,22 @@ export function AppText({
 }
 
 /**
- * Scrolling page on the plain background. Either a title row (title, subtitle, optional `action` on the right)
+ * Scrolling page on the plain background. Either a title row (eyebrow, title, subtitle, optional `action` on the right)
  * or a full-width `hero`. Content keeps clear of the floating tab bar. The page rises into view on focus
  * and its blocks fade in one after another. Content is capped at a phone-friendly width on wide screens.
  */
 export function Screen({
+  eyebrow,
   title,
   subtitle,
   action,
   hero,
   children,
 }: {
+  /** Small uppercase line above the title (e.g. today's date). */
+  eyebrow?: string;
   title?: string;
+  /** One line under the title that says what the page holds right now. */
   subtitle?: string;
   action?: ReactNode;
   hero?: ReactNode;
@@ -57,15 +61,12 @@ export function Screen({
           <View style={{ padding: space.lg, paddingTop: hero ? space.lg : insets.top + space.lg, gap: space.lg }}>
             {title ? (
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.md }}>
-                <View style={{ flex: 1, gap: 2 }}>
-                  {subtitle ? (
-                    <AppText variant="caption" color="textSecondary">
-                      {subtitle}
-                    </AppText>
-                  ) : null}
+                <View style={{ flex: 1, gap: 4 }}>
+                  {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
                   <AppText variant="largeTitle" accessibilityRole="header" aria-level={1}>
                     {title}
                   </AppText>
+                  {subtitle ? <AppText color="textSecondary">{subtitle}</AppText> : null}
                 </View>
                 {action}
               </View>
@@ -96,11 +97,41 @@ export function Card({ children, style, tone }: { children: ReactNode; style?: V
   );
 }
 
-export function SectionTitle({ children }: { children: ReactNode }) {
+/** Small uppercase label above a title. */
+export function Eyebrow({ children }: { children: ReactNode }) {
   return (
-    <AppText variant="headline" accessibilityRole="header" aria-level={2}>
+    <AppText variant="caption" color="textSecondary" style={{ fontWeight: '600', letterSpacing: 0.6, textTransform: 'uppercase' }}>
       {children}
     </AppText>
+  );
+}
+
+/** Section heading with an optional one-line description and a text link on the right (e.g. "See all"). */
+export function SectionTitle({ children, caption, action }: { children: ReactNode; caption?: string; action?: { label: string; onPress: () => void } }) {
+  const c = useColors();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.md }}>
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="headline" accessibilityRole="header" aria-level={2} style={{ fontSize: 20, fontWeight: '700', letterSpacing: -0.3 }}>
+          {children}
+        </AppText>
+        {caption ? (
+          <AppText variant="caption" color="textSecondary">
+            {caption}
+          </AppText>
+        ) : null}
+      </View>
+      {action ? (
+        <Pressable
+          onPress={action.onPress}
+          accessibilityRole="link"
+          accessibilityLabel={action.label}
+          style={{ minHeight: minTouch, justifyContent: 'center', flexDirection: 'row', alignItems: 'center', gap: 2 }}>
+          <AppText style={{ color: c.brandText, fontWeight: '600' }}>{action.label}</AppText>
+          <Ionicons name="chevron-forward" size={16} color={c.brandText} />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 

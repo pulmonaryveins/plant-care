@@ -149,6 +149,15 @@ export async function clearChat(db: SQLiteDatabase): Promise<void> {
   await db.runAsync('DELETE FROM chat_messages');
 }
 
+/** Timestamps of care actions (all plants) since `fromDay`, for the activity chart. Skips "Added to your garden". */
+export async function careLogStampsSince(db: SQLiteDatabase, fromDay: DayKey): Promise<string[]> {
+  const rows = await db.getAllAsync<{ date: string }>(
+    "SELECT date FROM care_log WHERE date >= ? AND text != 'Added to your garden'",
+    fromDay,
+  );
+  return rows.map((r) => r.date);
+}
+
 /** plantId → day of the last "Watered" log entry. */
 export async function lastWateredDays(db: SQLiteDatabase): Promise<Map<number, DayKey>> {
   const rows = await db.getAllAsync<{ plantId: number; day: DayKey }>(
