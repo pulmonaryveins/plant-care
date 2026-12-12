@@ -12,7 +12,7 @@ import { useDbQuery } from '@/db/useDbQuery';
 import { getCareProfile } from '@/services/care/careBook';
 import { checkInDueDate } from '@/services/care/overview';
 import { formatDay, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
-import { hexAlpha, radius, softShadow, space, useColors } from '@/theme';
+import { hexAlpha, radius, raised, space, useColors } from '@/theme';
 
 export default function PlantDetailScreen() {
   const c = useColors();
@@ -226,7 +226,7 @@ function Stat({ icon, label, value }: { icon: IconName; label: string; value: st
     <View
       accessible
       accessibilityLabel={`${label}: ${value}`}
-      style={[{ flex: 1, padding: space.md, gap: space.sm, borderRadius: radius.card, backgroundColor: c.surface }, softShadow()]}>
+      style={[{ flex: 1, padding: space.md, gap: space.sm, borderRadius: radius.card, backgroundColor: c.surface }, raised(c)]}>
       <IconBubble icon={icon} size={34} />
       <View>
         <AppText variant="caption" color="textSecondary">

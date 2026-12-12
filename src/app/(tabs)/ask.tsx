@@ -31,7 +31,7 @@ import {
 } from '@/services/assistant/smartChat';
 import { toDayKey, toLocalStamp } from '@/services/scheduling/dates';
 import { saveSetting, useAppStore } from '@/store/app';
-import { inputText, radius, softShadow, space, useColors } from '@/theme';
+import { inputText, radius, raised, space, useColors } from '@/theme';
 
 const GREETING =
   'Hi! I know your plants and their care. Ask about watering, light, pets, or problems like yellow leaves or bugs. Pick a plant above to talk about just that one.';
@@ -222,7 +222,7 @@ export default function AskScreen() {
               borderRadius: 28,
               backgroundColor: c.surface,
             },
-            softShadow(1.5),
+            raised(c),
           ]}>
           <TextInput
             value={input}
@@ -301,7 +301,7 @@ function Bubble({
             borderBottomRightRadius: mine ? 6 : radius.card,
             borderBottomLeftRadius: mine ? radius.card : 6,
             backgroundColor: mine ? c.brand : c.surface,
-            ...(mine ? null : softShadow()),
+            ...(mine ? null : raised(c)),
           }}>
           <AppText style={{ color: mine ? c.onBrand : c.text }}>{text}</AppText>
         </View>

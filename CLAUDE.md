@@ -147,17 +147,17 @@ interface CareAssistant   { reply(message: string, ctx: AssistantContext): Promi
 - Better accuracy later: train a houseplant classifier (Colab, transfer learning, TF.js) and swap it in behind the same interface.
 - The app must work fully when recognition fails or is still downloading (fall back to the list).
 
-## 9. Design system: clean modern plant app (decided 2026-12-06)
+## 9. Design system: game-style living garden (decided 2026-12-12, replaces the clean modern look)
 
-Calm and modern, like a premium plant shop app: soft green-tinted backgrounds, one strong green, white cards with soft shadows, plants shown large. No game decoration (no scenery, raised "lips", particle bursts or bouncing icons).
+Friendly, game-like and clean: bright meadow greens, chunky raised cards and buttons, plants as little characters. Today opens with `GardenScene` (`src/components/GardenScene.tsx`): the user's plants stand on a hill (up to 5, those needing help in front) with small faces showing their mood and a badge when not healthy, under a sky that follows the real time of day (`src/services/scene/timeOfDay.ts`: dawn 5–8, day 8–17, dusk 17–20, night). Clouds drift, plants sway, sparkles by day and fireflies at night.
 
-- **Color themes** live in `src/theme/palettes.ts`: *Forest* (default, deep green), *Sage*, *Fresh mint* (bright green with dark text on it), *Classic* (the original). Each has light + dark; dark follows the phone. Users pick in Settings → Colors (`color_theme`). Always read colors through `useColors()`; never hard-code hex in screens.
-- Tokens per theme: background, surface, border, text, textSecondary, brand (+ `brandSoft`, `brandText`, `onBrand`), `header` (+ `onHeader`, `onHeaderSecondary`) for colored headers, ai (+ Soft/Text, `onAi`), watch/attention status colors.
+- **Color themes** live in `src/theme/palettes.ts`: *Meadow* (default, game look), *Forest*, *Sage*, *Fresh mint*, *Classic*. Each has light + dark; dark follows the phone. Users pick in Settings → Colors (`color_theme`). Always read colors through `useColors()`; never hard-code hex in screens.
+- Tokens per theme: background, surface, border, text, textSecondary, brand (+ `brandSoft`, `brandText`, `onBrand`), `header` (+ `onHeader`, `onHeaderSecondary`), ai (+ Soft/Text, `onAi`), watch/attention status colors. Filled in automatically by `finish()`: `waterText`/`waterSoft`, and the darker lips `edge`, `brandEdge`, `aiEdge`.
 - `palettes.test.ts` checks every text/background pair at 4.5:1 in every theme. Add new pairs there when you put text on a new color.
-- Type: **Outfit** on web (variable font, `public/fonts`, OFL), system font on native. Large title 30 bold, title 21 semibold, headline 16 semibold, body 15, caption 13; respect font scaling.
-- Layout: Today has a green `HeroHeader` (greeting, date, add button) with the summary card overlapping it; plant detail has a soft green hero with round back/ask buttons, a large plant, thumbnail switcher and stat tiles (water, next water, pets). Other pages: title row with an optional round action button.
-- Shapes: cards radius 20, white, soft wide shadow (hairline border in dark mode); buttons and chips fully rounded (pills), 52pt tall buttons, optional icon in a small circle; round 44pt icon buttons; floating pill tab bar with a soft green pill behind the active icon. Touch targets ≥ 44pt. Use safe-area insets.
-- Motion (subtle): pages fade and rise a little on every focus (`useFocusEntrance`, also on web), page blocks fade in staggered (`PopIn`), presses scale slightly (`Bouncy`), task checks pop, progress bars fill smoothly, short launch screen (`SplashIntro`). Everything honors Reduce Motion.
+- Type: rounded system font on web (`ui-rounded`, SF Pro Rounded on iPhone; Outfit fallback from `public/fonts`), system font on native. Large title 30 heavy, title 21 bold, headline 16 bold, body 15, caption 13; respect font scaling.
+- Layout: Today = garden scene, care-progress track (a watering can walks to the finish flag, trophy when done), task cards (plant avatar + task badge + chunky check button). Plant detail has a soft green hero with round back/ask buttons, a large plant, thumbnail switcher and stat tiles. Other pages: title row with an optional round action button.
+- Shapes: cards radius 22 with a 1.5 outline and a 4pt darker bottom lip (`raised(c)` in `src/theme`); buttons radius 18 and sink into their lip when pressed; chips fully rounded with a 3pt lip; round 44pt icon buttons; floating chunky pill tab bar. 52pt buttons, touch targets ≥ 44pt. Use safe-area insets.
+- Motion: scene loops use RN `Animated`; pages fade and rise on focus (`useFocusEntrance`), blocks fade in staggered (`PopIn`), presses scale (`Bouncy`) or sink (lips), task checks pop, short launch screen (`SplashIntro`). Everything honors Reduce Motion.
 - Icons: `@expo/vector-icons` (Ionicons), outline style, filled for the active tab. App icons: `public/icon-*.png`, `public/apple-touch-icon.png`. No emoji in the UI.
 
 ## 10. Rules for Claude Code

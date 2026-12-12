@@ -1,10 +1,10 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { Children, isValidElement, useEffect, type ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, useColorScheme, View, type TextProps, type ViewStyle } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View, type TextProps, type ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { hexAlpha, minTouch, radius, softShadow, space, springs, type, useColors, type Colors, type TypeVariant } from '@/theme';
+import { hexAlpha, lip, minTouch, radius, space, springs, type, useColors, type Colors, type TypeVariant } from '@/theme';
 import { Bouncy, PopIn, useFocusEntrance } from './motion';
 
 type ColorKey = { [K in keyof Colors]: K }[keyof Colors];
@@ -104,17 +104,23 @@ export function HeroHeader({ children, bottomSpace = space.xl }: { children: Rea
 
 type Tone = 'ai' | 'brand';
 
-/** White card with a soft shadow; `tone` gives a soft tinted card instead. */
+/** Rounded card with a darker bottom lip, like a game tile; `tone` gives a soft tinted card instead. */
 export function Card({ children, style, tone }: { children: ReactNode; style?: ViewStyle; tone?: Tone }) {
   const c = useColors();
-  const dark = useColorScheme() === 'dark';
   const bg = tone === 'ai' ? c.aiSoft : tone === 'brand' ? c.brandSoft : c.surface;
   return (
     <View
       style={[
-        { backgroundColor: bg, borderRadius: radius.card, padding: space.lg, gap: space.sm },
-        // Shadows don't show on dark backgrounds, so dark mode uses a hairline instead.
-        !tone && (dark ? { borderWidth: StyleSheet.hairlineWidth, borderColor: c.border } : softShadow()),
+        {
+          backgroundColor: bg,
+          borderRadius: radius.card,
+          padding: space.lg,
+          gap: space.sm,
+          borderWidth: tone ? 0 : 1.5,
+          borderColor: c.border,
+          borderBottomWidth: lip,
+          borderBottomColor: tone ? 'rgba(0,0,0,0.08)' : c.edge,
+        },
         style,
       ]}>
       {children}
@@ -170,7 +176,7 @@ export function IconButton({
           justifyContent: 'center',
           backgroundColor: onHeader ? hexAlpha(c.onHeader, 0.16) : c.surface,
         },
-        !onHeader && softShadow(),
+        !onHeader && { borderWidth: 1.5, borderColor: c.border, borderBottomWidth: 3, borderBottomColor: c.edge },
       ]}>
       <Ionicons name={icon} size={21} color={onHeader ? c.onHeader : c.text} />
     </Bouncy>
@@ -190,31 +196,33 @@ export function Chip({
 }) {
   const c = useColors();
   return (
-    <Bouncy
+    <Pressable
       onPress={onPress}
       disabled={!onPress}
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={{ selected, disabled: !onPress }}
-      hitSlop={(minTouch - 36) / 2}
-      scaleTo={0.95}
-      style={{
-        minHeight: 36,
+      hitSlop={(minTouch - 38) / 2}
+      style={({ pressed }) => ({
+        minHeight: 38,
         justifyContent: 'center',
         paddingHorizontal: space.lg,
         borderRadius: radius.pill,
         backgroundColor: selected ? c.brand : c.surface,
-        borderWidth: 1,
+        borderWidth: 1.5,
         borderColor: selected ? c.brand : c.border,
-      }}>
-      <AppText variant="caption" style={{ color: selected ? c.onBrand : c.text, fontWeight: selected ? '600' : '500' }}>
+        borderBottomWidth: pressed ? 1.5 : 3,
+        borderBottomColor: selected ? c.brandEdge : c.edge,
+        transform: [{ translateY: pressed ? 1.5 : 0 }],
+      })}>
+      <AppText variant="caption" style={{ color: selected ? c.onBrand : c.text, fontWeight: '700' }}>
         {label}
       </AppText>
-    </Bouncy>
+    </Pressable>
   );
 }
 
-/** Pill button. `secondary` is outlined. An `icon` sits in a small circle before the label. */
+/** Chunky 3D button that sinks into its lip when pressed. An `icon` sits in a small circle before the label. */
 export function PrimaryButton({
   label,
   onPress,
@@ -232,20 +240,21 @@ export function PrimaryButton({
 }) {
   const c = useColors();
   const off = disabled || !onPress;
-  const bg = variant === 'brand' ? c.brand : variant === 'ai' ? c.ai : 'transparent';
+  const bg = variant === 'brand' ? c.brand : variant === 'ai' ? c.ai : c.surface;
   const fg = variant === 'brand' ? c.onBrand : variant === 'ai' ? c.onAi : c.brandText;
+  const edge = variant === 'brand' ? c.brandEdge : variant === 'ai' ? c.aiEdge : c.edge;
   return (
-    <Bouncy
+    <Pressable
       onPress={onPress}
       disabled={off}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: off }}
-      style={{
+      style={({ pressed }) => ({
         flex: 1,
         height: 52,
-        borderRadius: radius.pill,
+        borderRadius: radius.button,
         flexDirection: 'row',
         gap: space.sm,
         alignItems: 'center',
@@ -253,9 +262,12 @@ export function PrimaryButton({
         paddingHorizontal: space.lg,
         backgroundColor: bg,
         borderWidth: variant === 'secondary' ? 1.5 : 0,
-        borderColor: c.brandText,
+        borderColor: c.border,
+        borderBottomWidth: pressed ? 1 : lip,
+        borderBottomColor: edge,
+        transform: [{ translateY: pressed ? lip - 1 : 0 }],
         opacity: off ? 0.45 : 1,
-      }}>
+      })}>
       {icon ? (
         <View
           style={{
@@ -272,7 +284,7 @@ export function PrimaryButton({
       <AppText variant="headline" style={{ color: fg }} numberOfLines={1}>
         {label}
       </AppText>
-    </Bouncy>
+    </Pressable>
   );
 }
 

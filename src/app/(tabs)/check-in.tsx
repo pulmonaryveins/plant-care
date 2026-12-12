@@ -10,7 +10,7 @@ import { useDbQuery } from '@/db/useDbQuery';
 import { checkInDueDate } from '@/services/care/overview';
 import { daysBetween, relativeDayLabel, toDayKey } from '@/services/scheduling/dates';
 import { useAppStore } from '@/store/app';
-import { radius, softShadow, space, useColors } from '@/theme';
+import { radius, raised, space, useColors } from '@/theme';
 
 export default function CheckInPicker() {
   const c = useColors();
@@ -56,7 +56,7 @@ export default function CheckInPicker() {
                 borderWidth: isDue ? 1.5 : 0,
                 borderColor: c.ai,
               },
-              softShadow(),
+              raised(c),
             ]}>
             <PlantImage plant={plant} size={56} round />
             <View style={{ flex: 1, gap: 4 }}>

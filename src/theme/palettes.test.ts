@@ -25,6 +25,7 @@ const PAIRS: [keyof Colors, (keyof Colors)[]][] = [
   ['aiText', ['aiSoft', 'surface']],
   ['watchText', ['watchSoft']],
   ['attentionText', ['attentionSoft']],
+  ['waterText', ['waterSoft', 'surface']],
 ];
 
 describe.each(THEMES.flatMap((t) => [[`${t.name} light`, t.light] as const, [`${t.name} dark`, t.dark] as const]))(

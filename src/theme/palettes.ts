@@ -34,7 +34,20 @@ export interface Colors {
   watchSoft: string;
   attentionText: string;
   attentionSoft: string;
+  /** Water tasks: text/icon on its soft tile. */
+  waterText: string;
+  waterSoft: string;
+  /** Darker bottom "lip" under cards, chips and the tab bar (game-style raised look). */
+  edge: string;
+  /** Lip under brand buttons. */
+  brandEdge: string;
+  /** Lip under AI buttons. */
+  aiEdge: string;
 }
+
+/** What each theme writes by hand; water colors and lips are filled in by `finish`. */
+type BaseColors = Omit<Colors, 'waterText' | 'waterSoft' | 'edge' | 'brandEdge' | 'aiEdge'>;
+type BaseTheme = { name: ThemeName; label: string; light: BaseColors; dark: BaseColors };
 
 export interface ThemeInfo {
   name: ThemeName;
@@ -48,8 +61,65 @@ const aiLight = { ai: '#5145B8', aiSoft: '#EEECFB', aiText: '#4B3FB0', onAi: '#F
 const aiDark = { ai: '#9C92F0', aiSoft: '#25223F', aiText: '#C3BCF7', onAi: '#16123A' };
 const statusLight = { watchText: '#7D5209', watchSoft: '#FBF0DC', attentionText: '#9E3522', attentionSoft: '#FBE6E1' };
 const statusDark = { watchText: '#F0C77A', watchSoft: '#3A2D14', attentionText: '#F2A493', attentionSoft: '#3D1F19' };
+const waterLight = { waterText: '#245F99', waterSoft: '#DCEDFB' };
+const waterDark = { waterText: '#9CCBF5', waterSoft: '#18304A' };
 
-const forest: ThemeInfo = {
+/** Multiplies each RGB channel by `factor` (< 1 darkens). */
+export function shade(hex: string, factor: number): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v: number) => Math.round(Math.max(0, Math.min(255, v * factor))).toString(16).padStart(2, '0');
+  return `#${ch((n >> 16) & 255)}${ch((n >> 8) & 255)}${ch(n & 255)}`;
+}
+
+function finish(c: BaseColors, dark: boolean): Colors {
+  return {
+    ...c,
+    ...(dark ? waterDark : waterLight),
+    edge: dark ? shade(c.background, 0.55) : shade(c.border, 0.9),
+    brandEdge: shade(c.brand, dark ? 0.62 : 0.7),
+    aiEdge: shade(c.ai, dark ? 0.62 : 0.7),
+  };
+}
+
+/** Default: bright meadow greens for the game-style garden look. */
+const meadow: BaseTheme = {
+  name: 'meadow',
+  label: 'Meadow',
+  light: {
+    background: '#E2F0D6',
+    surface: '#FFFFFF',
+    border: '#CFE2C1',
+    text: '#1F2D1F',
+    textSecondary: '#52624B',
+    brand: '#2B7F46',
+    brandSoft: '#D5EDD0',
+    brandText: '#22603A',
+    onBrand: '#FFFFFF',
+    header: '#22663A',
+    onHeader: '#FFFFFF',
+    onHeaderSecondary: '#D5EDD0',
+    ...aiLight,
+    ...statusLight,
+  },
+  dark: {
+    background: '#122019',
+    surface: '#1C2C23',
+    border: '#2B3F32',
+    text: '#EAF2E6',
+    textSecondary: '#A8B8A2',
+    brand: '#4FB06D',
+    brandSoft: '#1F3827',
+    brandText: '#93D8A9',
+    onBrand: '#06210F',
+    header: '#1D3A27',
+    onHeader: '#ECF6EF',
+    onHeaderSecondary: '#AECFBB',
+    ...aiDark,
+    ...statusDark,
+  },
+};
+
+const forest: BaseTheme = {
   name: 'forest',
   label: 'Forest',
   light: {
@@ -86,7 +156,7 @@ const forest: ThemeInfo = {
   },
 };
 
-const sage: ThemeInfo = {
+const sage: BaseTheme = {
   name: 'sage',
   label: 'Sage',
   light: {
@@ -123,7 +193,7 @@ const sage: ThemeInfo = {
   },
 };
 
-const mint: ThemeInfo = {
+const mint: BaseTheme = {
   name: 'mint',
   label: 'Fresh mint',
   light: {
@@ -162,7 +232,7 @@ const mint: ThemeInfo = {
 };
 
 /** The original PlantCare colors. */
-const classic: ThemeInfo = {
+const classic: BaseTheme = {
   name: 'classic',
   label: 'Classic',
   light: {
@@ -199,9 +269,13 @@ const classic: ThemeInfo = {
   },
 };
 
-export const THEMES: ThemeInfo[] = [forest, sage, mint, classic];
-export const DEFAULT_THEME: ThemeName = 'forest';
+export const THEMES: ThemeInfo[] = [meadow, forest, sage, mint, classic].map((t) => ({
+  ...t,
+  light: finish(t.light, false),
+  dark: finish(t.dark, true),
+}));
+export const DEFAULT_THEME: ThemeName = 'meadow';
 
 export function getTheme(name: string | null | undefined): ThemeInfo {
-  return THEMES.find((t) => t.name === name) ?? forest;
+  return THEMES.find((t) => t.name === name) ?? THEMES[0];
 }

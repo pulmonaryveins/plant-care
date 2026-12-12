@@ -6,7 +6,7 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSeque
 import type { CareTask, Plant, PlantStatus } from '@/db/types';
 import { getCareProfile } from '@/services/care/careBook';
 import { usePhotoUri } from '@/services/photos/usePhotoUri';
-import { radius, softShadow, space, springs, useColors, type Colors } from '@/theme';
+import { lip, radius, space, springs, useColors, type Colors } from '@/theme';
 import { Bouncy } from './motion';
 import { AppText } from './ui';
 
@@ -21,6 +21,9 @@ const ILLUSTRATIONS: Record<string, number> = {
   'boston-fern': require('@/assets/plants/boston-fern.svg'),
 };
 const GENERIC = require('@/assets/plants/generic.svg');
+
+/** Bundled illustration for a species (generic pot plant when there is none). */
+export const plantIllustration = (speciesKey: string): number => ILLUSTRATIONS[speciesKey] ?? GENERIC;
 
 export const STATUS_META: Record<
   PlantStatus,
@@ -75,7 +78,7 @@ export function PlantImage({ plant, size, round = false }: { plant: Pick<Plant, 
   return (
     <View style={{ width: size, aspectRatio: 1, borderRadius: corner, backgroundColor: c.brandSoft, padding: '10%' }}>
       <Image
-        source={ILLUSTRATIONS[plant.speciesKey] ?? GENERIC}
+        source={plantIllustration(plant.speciesKey)}
         contentFit="contain"
         accessibilityIgnoresInvertColors
         style={{ flex: 1 }}
@@ -93,7 +96,17 @@ export function PlantCard({ plant, nextTask, onPress }: { plant: Plant; nextTask
       accessibilityRole="button"
       accessibilityLabel={`${plant.nickname}, ${species}, ${STATUS_META[plant.status].label}. ${nextTask}`}
       accessibilityHint="Opens plant details"
-      style={[{ flex: 1, padding: space.sm + 2, gap: space.sm, borderRadius: radius.card, backgroundColor: c.surface }, softShadow()]}>
+      style={{
+        flex: 1,
+        padding: space.sm + 2,
+        gap: space.sm,
+        borderRadius: radius.card,
+        backgroundColor: c.surface,
+        borderWidth: 1.5,
+        borderColor: c.border,
+        borderBottomWidth: lip,
+        borderBottomColor: c.edge,
+      }}>
       <View>
         <PlantImage plant={plant} size="100%" />
         <View style={{ position: 'absolute', top: space.sm, left: space.sm }}>
@@ -124,18 +137,19 @@ export function PlantCard({ plant, nextTask, onPress }: { plant: Plant; nextTask
   );
 }
 
-const TASK_ICON: Record<CareTask['kind'], keyof typeof Ionicons.glyphMap> = {
-  water: 'water-outline',
-  plan_step: 'clipboard-outline',
-  feed: 'nutrition-outline',
-  rotate: 'sync-outline',
+const KIND_META: Record<CareTask['kind'], { icon: keyof typeof Ionicons.glyphMap; fg: keyof Colors; bg: keyof Colors }> = {
+  water: { icon: 'water', fg: 'waterText', bg: 'waterSoft' },
+  plan_step: { icon: 'clipboard', fg: 'aiText', bg: 'aiSoft' },
+  feed: { icon: 'nutrition', fg: 'watchText', bg: 'watchSoft' },
+  rotate: { icon: 'sync', fg: 'brandText', bg: 'brandSoft' },
 };
 
-/** One task: tap anywhere on the row to tick it off (the check pops briefly). */
-export function TaskRow({ task, plantName, onToggle }: { task: CareTask; plantName: string; onToggle?: () => void }) {
+/** One task as its own game-style card: plant avatar with a task badge, title, and a chunky check button that pops. */
+export function TaskRow({ task, plant, onToggle }: { task: CareTask; plant?: Plant; onToggle?: () => void }) {
   const c = useColors();
   const still = useReducedMotion();
   const done = task.doneAt !== null;
+  const k = KIND_META[task.kind];
   const pop = useSharedValue(1);
   const checkStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.get() }] }));
 
@@ -150,37 +164,70 @@ export function TaskRow({ task, plantName, onToggle }: { task: CareTask; plantNa
       onPress={press}
       disabled={!onToggle}
       accessibilityRole="checkbox"
-      accessibilityLabel={`${task.title}, ${plantName}`}
+      accessibilityLabel={`${task.title}, ${plant?.nickname ?? ''}`}
       accessibilityState={{ checked: done, disabled: !onToggle }}
-      style={{ flexDirection: 'row', alignItems: 'center', gap: space.md, minHeight: 52 }}>
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: space.md,
+        padding: space.md,
+        borderRadius: radius.card,
+        backgroundColor: c.surface,
+        borderWidth: 1.5,
+        borderColor: c.border,
+        borderBottomWidth: lip,
+        borderBottomColor: c.edge,
+        opacity: done ? 0.7 : 1,
+      }}>
+      <View style={{ width: 52, height: 52 }}>
+        {plant ? (
+          <PlantImage plant={plant} size={52} round />
+        ) : (
+          <View style={{ width: 52, height: 52, borderRadius: radius.pill, backgroundColor: c[k.bg] }} />
+        )}
+        <View
+          style={{
+            position: 'absolute',
+            right: -4,
+            bottom: -4,
+            width: 24,
+            height: 24,
+            borderRadius: 12,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: c[k.bg],
+            borderWidth: 2,
+            borderColor: c.surface,
+          }}>
+          <Ionicons name={k.icon} size={12} color={c[k.fg]} />
+        </View>
+      </View>
+      <View style={{ flex: 1, gap: 2 }}>
+        <AppText variant="headline" style={done ? { textDecorationLine: 'line-through', color: c.textSecondary } : undefined}>
+          {task.title}
+        </AppText>
+        {plant ? (
+          <AppText variant="caption" color="textSecondary" numberOfLines={1}>
+            {plant.nickname}
+          </AppText>
+        ) : null}
+      </View>
       <Animated.View
         style={[
           {
-            width: 28,
-            height: 28,
+            width: 48,
+            height: 44,
             borderRadius: 14,
             alignItems: 'center',
             justifyContent: 'center',
-            backgroundColor: done ? c.brand : 'transparent',
-            borderWidth: 2,
-            borderColor: done ? c.brand : c.textSecondary,
+            backgroundColor: done ? c.brand : c.background,
+            borderBottomWidth: 3,
+            borderBottomColor: done ? c.brandEdge : c.edge,
           },
           checkStyle,
         ]}>
-        {done ? <Ionicons name="checkmark" size={17} color={c.onBrand} /> : null}
+        <Ionicons name="checkmark" size={24} color={done ? c.onBrand : c.brandText} />
       </Animated.View>
-      <View style={{ flex: 1 }}>
-        <AppText
-          style={[{ fontWeight: '500' }, done ? { textDecorationLine: 'line-through', color: c.textSecondary } : undefined]}>
-          {task.title}
-        </AppText>
-        <AppText variant="caption" color="textSecondary">
-          {plantName}
-        </AppText>
-      </View>
-      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: c.brandSoft, alignItems: 'center', justifyContent: 'center' }}>
-        <Ionicons name={TASK_ICON[task.kind]} size={18} color={c.brandText} />
-      </View>
     </Bouncy>
   );
 }

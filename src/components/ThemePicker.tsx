@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useColorScheme, View } from 'react-native';
 
-import { radius, softShadow, space, THEMES, useColors, type ThemeInfo, type ThemeName } from '@/theme';
+import { radius, raised, space, THEMES, useColors, type ThemeInfo, type ThemeName } from '@/theme';
 import { Bouncy } from './motion';
 import { AppText } from './ui';
 
@@ -59,7 +59,7 @@ export function ThemePicker({ value, onChange }: { value: ThemeName; onChange: (
                 borderWidth: 2,
                 borderColor: selected ? c.brand : c.border,
               },
-              selected ? softShadow() : null,
+              selected ? raised(c) : null,
             ]}>
             <Preview theme={theme} />
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 24 }}>
